@@ -309,18 +309,22 @@
           <path d="M86 152 C 62 148 42 156 32 172 C 28 180 33 188 42 185 C 58 181 74 176 88 171 Z" fill="url(#finGrad)"/>
           <path d="M234 152 C 258 148 278 156 288 172 C 292 180 287 188 278 185 C 262 181 246 176 232 171 Z" fill="url(#finGrad)"/>
 
-          <!-- 眼睛（普通） -->
+          <!-- 眼睛（普通）：眼型固定，虹膜和瞳孔包在 .gaze 里，会跟着主人转 -->
           <g class="blink eyes-normal">
             <ellipse cx="134" cy="174" rx="17" ry="20" fill="#17204a"/>
-            <ellipse cx="134" cy="176" rx="13" ry="16" fill="url(#eyeGrad)"/>
-            <ellipse cx="134" cy="179" rx="6" ry="8" fill="#0d1436"/>
-            <circle cx="128" cy="165" r="6" fill="#fff"/>
-            <circle cx="140" cy="184" r="3" fill="#bcd7ff"/>
+            <g class="gaze">
+              <ellipse cx="134" cy="176" rx="13" ry="16" fill="url(#eyeGrad)"/>
+              <ellipse cx="134" cy="179" rx="6" ry="8" fill="#0d1436"/>
+              <circle cx="128" cy="165" r="6" fill="#fff"/>
+              <circle cx="140" cy="184" r="3" fill="#bcd7ff"/>
+            </g>
             <ellipse cx="186" cy="174" rx="17" ry="20" fill="#17204a"/>
-            <ellipse cx="186" cy="176" rx="13" ry="16" fill="url(#eyeGrad)"/>
-            <ellipse cx="186" cy="179" rx="6" ry="8" fill="#0d1436"/>
-            <circle cx="180" cy="165" r="6" fill="#fff"/>
-            <circle cx="192" cy="184" r="3" fill="#bcd7ff"/>
+            <g class="gaze">
+              <ellipse cx="186" cy="176" rx="13" ry="16" fill="url(#eyeGrad)"/>
+              <ellipse cx="186" cy="179" rx="6" ry="8" fill="#0d1436"/>
+              <circle cx="180" cy="165" r="6" fill="#fff"/>
+              <circle cx="192" cy="184" r="3" fill="#bcd7ff"/>
+            </g>
           </g>
           <!-- 眼睛（开心，弯弯的） -->
           <g class="eyes-happy" fill="none" stroke="#17204a" stroke-width="5.5" stroke-linecap="round">
@@ -515,6 +519,41 @@
       setMood('angry', 'angry', 2600);
     }
   });
+
+  // 眼珠跟着主人转
+  var gazes = chara.querySelectorAll('.gaze');
+  var stillOk = !window.matchMedia || !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (gazes.length && stillOk && window.requestAnimationFrame) {
+    var MAX_X = 3.8, MAX_Y = 3.0;      // 瞳孔最大偏移，别转出眼眶
+    var target = { x: 0, y: 0 }, now = { x: 0, y: 0 }, rafId = null;
+
+    function tick() {
+      now.x += (target.x - now.x) * 0.15;   // 缓动，别那么急
+      now.y += (target.y - now.y) * 0.15;
+      var t = 'translate(' + now.x.toFixed(2) + 'px,' + now.y.toFixed(2) + 'px)';
+      for (var i = 0; i < gazes.length; i++) gazes[i].style.transform = t;
+
+      if (Math.abs(target.x - now.x) > 0.05 || Math.abs(target.y - now.y) > 0.05) {
+        rafId = requestAnimationFrame(tick);
+      } else {
+        rafId = null;
+      }
+    }
+
+    window.addEventListener('pointermove', function (ev) {
+      var box = chara.getBoundingClientRect();
+      if (!box.width) return;
+      var eyeX = box.left + box.width * 0.5;
+      var eyeY = box.top + box.height * 0.44;   // 眼睛在 viewBox 里的高度
+      var dx = ev.clientX - eyeX;
+      var dy = ev.clientY - eyeY;
+      var dist = Math.sqrt(dx * dx + dy * dy) || 1;
+      var near = Math.min(1, dist / 240);       // 离得越近，越看向正前方
+      target.x = (dx / dist) * MAX_X * near;
+      target.y = (dy / dist) * MAX_Y * near;
+      if (!rafId) rafId = requestAnimationFrame(tick);
+    }, { passive: true });
+  }
 })();
 </script>
 </body>
