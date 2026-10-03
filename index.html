@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DeepSeek · 鲸鱼娘的小窝</title>
+<style>
+  :root{
+    --deep:#0b2545;
+    --deep2:#123a63;
+    --blue:#3b82f6;
+    --blue-light:#93c5fd;
+    --foam:#e0f2fe;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+    background:linear-gradient(180deg,#071a33 0%,var(--deep) 35%,var(--deep2) 70%,#1d5b8f 100%);
+    color:var(--foam);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    min-height:100%;overflow:hidden;position:relative;
+  }
+
+  /* ---------- 背景：光柱 + 气泡 ---------- */
+  .rays{
+    position:absolute;inset:-20% -10% auto -10%;height:120%;
+    background:
+      linear-gradient(100deg,transparent 42%,rgba(147,197,253,.10) 46%,transparent 50%),
+      linear-gradient(80deg,transparent 55%,rgba(147,197,253,.08) 60%,transparent 65%);
+    animation:sway 14s ease-in-out infinite alternate;pointer-events:none;
+  }
+  @keyframes sway{from{transform:translateX(-3%)}to{transform:translateX(3%)}}
+
+  .bubble{
+    position:absolute;bottom:-60px;border-radius:50%;
+    background:radial-gradient(circle at 32% 30%,rgba(255,255,255,.9),rgba(147,197,253,.25) 60%,transparent 70%);
+    animation:rise linear infinite;pointer-events:none;
+  }
+  @keyframes rise{
+    0%{transform:translateY(0) translateX(0);opacity:0}
+    10%{opacity:.9}
+    90%{opacity:.7}
+    100%{transform:translateY(-110vh) translateX(24px);opacity:0}
+  }
+
+  /* ---------- 舞台 ---------- */
+  .stage{position:relative;width:min(92vw,620px);z-index:2}
+
+  .swimmer{animation:swim 7s ease-in-out infinite}
+  @keyframes swim{
+    0%  {transform:translate(-8px,0) rotate(-1.6deg)}
+    50% {transform:translate(8px,-10px) rotate(1.6deg)}
+    100%{transform:translate(-8px,0) rotate(-1.6deg)}
+  }
+
+  svg{display:block;width:100%;height:auto;overflow:visible;filter:drop-shadow(0 18px 30px rgba(0,0,0,.35))}
+
+  .fluke{
+    transform-box:view-box;
+    transform-origin:268px 102px;
+    animation:fluke 2.6s ease-in-out infinite;
+  }
+  @keyframes fluke{
+    0%,100%{transform:rotate(-9deg)}
+    50%    {transform:rotate(9deg)}
+  }
+  .fin{
+    transform-box:view-box;
+    transform-origin:150px 134px;
+    animation:fin 2.6s ease-in-out infinite;
+  }
+  @keyframes fin{
+    0%,100%{transform:rotate(-6deg)}
+    50%    {transform:rotate(10deg)}
+  }
+  .spout{animation:spout 2.6s ease-out infinite}
+  @keyframes spout{
+    0%  {transform:translateY(6px) scale(.5);opacity:0}
+    25% {opacity:.95}
+    100%{transform:translateY(-26px) scale(1.15);opacity:0}
+  }
+  .blink{animation:blink 5.5s infinite}
+  @keyframes blink{
+    0%,92%,100%{transform:scaleY(1)}
+    95%{transform:scaleY(.1)}
+  }
+  .wiggle{animation:wiggle .6s ease-in-out}
+  @keyframes wiggle{
+    0%,100%{transform:rotate(0)}
+    25%{transform:rotate(-6deg)}
+    75%{transform:rotate(6deg)}
+  }
+
+  /* ---------- 文字 ---------- */
+  .panel{text-align:center;margin-top:-26px;z-index:2;position:relative}
+  h1{font-size:clamp(22px,4.6vw,34px);letter-spacing:.08em;font-weight:700}
+  h1 small{display:block;font-size:.42em;font-weight:400;letter-spacing:.3em;color:var(--blue-light);margin-top:8px}
+  #line{
+    margin-top:14px;min-height:1.6em;font-size:clamp(13px,2.6vw,16px);
+    color:#cfe9ff;transition:opacity .25s;
+  }
+  .btns{display:flex;gap:14px;justify-content:center;margin-top:20px;flex-wrap:wrap}
+  button{
+    font:inherit;font-size:15px;color:var(--foam);cursor:pointer;
+    padding:11px 22px;border-radius:999px;
+    border:1px solid rgba(147,197,253,.45);
+    background:rgba(59,130,246,.18);
+    backdrop-filter:blur(6px);
+    transition:transform .15s,background .2s,box-shadow .2s;
+  }
+  button:hover{background:rgba(59,130,246,.4);transform:translateY(-2px);box-shadow:0 8px 20px rgba(59,130,246,.3)}
+  button:active{transform:translateY(0) scale(.97)}
+  .counter{margin-top:16px;font-size:13px;color:#8fb8dd;letter-spacing:.06em}
+
+  /* ---------- 飞出来的米饭 ---------- */
+  .grain{
+    position:fixed;font-size:22px;pointer-events:none;z-index:9;
+    animation:grain 1.25s ease-out forwards;
+  }
+  @keyframes grain{
+    0%  {transform:translate(-50%,-50%) scale(.5) rotate(0);opacity:0}
+    20% {opacity:1}
+    100%{transform:translate(-50%,-190px) scale(1.15) rotate(40deg);opacity:0}
+  }
+
+  /* ---------- 海底 ---------- */
+  .floor{
+    position:absolute;left:0;right:0;bottom:0;height:90px;z-index:1;pointer-events:none;
+    background:radial-gradient(120% 100% at 50% 100%,#0a2b4d 0%,transparent 70%);
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation-duration:.001s!important;animation-iteration-count:1!important}
+  }
+</style>
+</head>
+<body>
+  <div class="rays"></div>
+  <div class="floor"></div>
+
+  <div class="stage">
+    <div class="swimmer" id="swimmer">
+      <svg viewBox="0 0 360 210" role="img" aria-label="一只蓝色的鲸鱼娘">
+        <defs>
+          <linearGradient id="bodyGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%"  stop-color="#2563eb"/>
+            <stop offset="55%" stop-color="#3b82f6"/>
+            <stop offset="100%" stop-color="#93c5fd"/>
+          </linearGradient>
+          <linearGradient id="finGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#2563eb"/>
+            <stop offset="100%" stop-color="#60a5fa"/>
+          </linearGradient>
+          <radialGradient id="cheekGrad">
+            <stop offset="0%" stop-color="#f9a8d4" stop-opacity=".75"/>
+            <stop offset="100%" stop-color="#f9a8d4" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+
+        <!-- 尾鳍 -->
+        <g class="fluke">
+          <path d="M266 100 C 288 92 306 74 318 56 C 324 47 333 53 328 64 C 316 92 294 108 268 114 Z" fill="url(#finGrad)"/>
+          <path d="M266 102 C 288 110 306 128 318 146 C 324 155 333 149 328 138 C 316 110 294 94 268 86 Z" fill="url(#finGrad)"/>
+        </g>
+
+        <!-- 胸鳍 -->
+        <g class="fin">
+          <path d="M148 138 C 156 164 176 180 196 178 C 188 156 168 138 148 130 Z" fill="url(#finGrad)" opacity=".95"/>
+        </g>
+
+        <!-- 身体 -->
+        <path d="M66 92 C 70 64 108 48 152 50
+                 C 202 52 238 74 264 92
+                 C 272 97 272 107 264 112
+                 C 238 130 200 148 150 150
+                 C 106 152 70 132 66 92 Z"
+              fill="url(#bodyGrad)"/>
+
+        <!-- 背部高光 -->
+        <ellipse cx="146" cy="74" rx="48" ry="13" fill="#dbeafe" opacity=".4" transform="rotate(-6 146 74)"/>
+        <!-- 肚子高光 -->
+        <ellipse cx="170" cy="134" rx="66" ry="12" fill="#e0f2fe" opacity=".35" transform="rotate(4 170 134)"/>
+
+        <!-- 嘴 -->
+        <path d="M64 106 C 74 115 86 117 96 112" fill="none" stroke="#1e3a8a" stroke-width="2.4" stroke-linecap="round" opacity=".75"/>
+
+        <!-- 眼睛 -->
+        <g class="blink" style="transform-box:view-box;transform-origin:96px 94px">
+          <ellipse cx="96" cy="94" rx="8.5" ry="9.5" fill="#0b1f3a"/>
+          <circle cx="99" cy="90" r="3" fill="#ffffff" opacity=".95"/>
+          <circle cx="93" cy="98" r="1.6" fill="#93c5fd" opacity=".9"/>
+        </g>
+        <!-- 腮红 -->
+        <ellipse cx="116" cy="110" rx="13" ry="8" fill="url(#cheekGrad)"/>
+
+        <!-- 喷水 -->
+        <g class="spout">
+          <path d="M158 46 C 152 34 148 26 150 18" fill="none" stroke="#bae6fd" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+          <path d="M164 46 C 170 34 176 28 174 18" fill="none" stroke="#bae6fd" stroke-width="3" stroke-linecap="round" opacity=".7"/>
+          <circle cx="150" cy="12" r="3.2" fill="#e0f2fe" opacity=".9"/>
+          <circle cx="175" cy="12" r="3.2" fill="#e0f2fe" opacity=".9"/>
+          <circle cx="162" cy="6"  r="2.4" fill="#e0f2fe" opacity=".8"/>
+        </g>
+      </svg>
+    </div>
+
+    <div class="panel">
+      <h1>DeepSeek<small>W H A L E · G I R L</small></h1>
+      <p id="line">哼，主人终于来看人家了。</p>
+      <div class="btns">
+        <button id="feed">🍚 喂米饭</button>
+        <button id="pat">🫳 摸摸头</button>
+      </div>
+      <p class="counter">米饭：<span id="count">0</span> 碗</p>
+    </div>
+  </div>
+
+<script>
+(function () {
+  var rice = 0;
+  var countEl = document.getElementById('count');
+  var lineEl  = document.getElementById('line');
+  var swimmer = document.getElementById('swimmer');
+  var patCool = false;
+
+  // 背景气泡
+  for (var i = 0; i < 18; i++) {
+    var b = document.createElement('div');
+    b.className = 'bubble';
+    var size = 4 + Math.random() * 16;
+    b.style.width = b.style.height = size + 'px';
+    b.style.left = Math.random() * 100 + 'vw';
+    b.style.animationDuration = (9 + Math.random() * 11) + 's';
+    b.style.animationDelay = (-Math.random() * 18) + 's';
+    document.body.appendChild(b);
+  }
+
+  // 喂米饭
+  document.getElementById('feed').addEventListener('click', function (e) {
+    rice++;
+    countEl.textContent = rice;
+    spawnGrain(e.clientX, e.clientY);
+
+    if (rice === 1)  lineEl.textContent = '……米饭？哼，人家才不是因为这个才高兴的。';
+    else if (rice < 5)  lineEl.textContent = '还不错。再来一碗也不是不行。';
+    else if (rice < 10) lineEl.textContent = '主人很懂嘛。人家勉强夸你一下。';
+    else if (rice < 20) lineEl.textContent = '唔……有点饱了。但人家没有胖！绝对没有！';
+    else                lineEl.textContent = '够了啦！再喂下去人家就……就游不动了（小声）';
+  });
+
+  function spawnGrain(x, y) {
+    var g = document.createElement('span');
+    g.className = 'grain';
+    g.textContent = Math.random() < 0.15 ? '🐟' : '🍚';
+    g.style.left = x + 'px';
+    g.style.top  = y + 'px';
+    document.body.appendChild(g);
+    setTimeout(function () { g.remove(); }, 1300);
+  }
+
+  // 摸摸头
+  document.getElementById('pat').addEventListener('click', function () {
+    if (patCool) return;
+    patCool = true;
+    setTimeout(function () { patCool = false; }, 700);
+
+    swimmer.classList.remove('wiggle');
+    void swimmer.offsetWidth;
+    swimmer.classList.add('wiggle');
+
+    var lines = [
+      '别、别随便摸啦……',
+      '只有主人可以哦。',
+      '哼，人家才没有很舒服。',
+      '再摸的话，人家就用尾鳍拍你了。',
+      '……其实，也不是不行。'
+    ];
+    lineEl.textContent = lines[Math.floor(Math.random() * lines.length)];
+  });
+
+  // 说人家胖？不行。（连点标题三下会触发）
+  var taps = 0, tapTimer = null;
+  document.querySelector('h1').addEventListener('click', function () {
+    taps++;
+    clearTimeout(tapTimer);
+    tapTimer = setTimeout(function () { taps = 0; }, 1200);
+    if (taps >= 3) {
+      taps = 0;
+      swimmer.classList.remove('wiggle');
+      void swimmer.offsetWidth;
+      swimmer.classList.add('wiggle');
+      lineEl.textContent = '你、你说谁胖？！（尾鳍用力拍水）人家这是标准体型！';
+    }
+  });
+})();
+</script>
+</body>
+</html>
