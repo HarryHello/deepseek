@@ -8,9 +8,11 @@
   :root{
     --deep:#0b2545;
     --deep2:#123a63;
-    --blue:#3b82f6;
+    --blue:#3f6fe8;
     --blue-light:#93c5fd;
     --foam:#e0f2fe;
+    --cream:#fdfbf6;
+    --gold:#c9a227;
   }
   *{box-sizing:border-box;margin:0;padding:0}
   html,body{height:100%}
@@ -45,73 +47,130 @@
   }
 
   /* ---------- 舞台 ---------- */
-  .stage{position:relative;width:min(92vw,620px);z-index:2}
+  .stage{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center}
 
-  .swimmer{animation:swim 7s ease-in-out infinite}
-  @keyframes swim{
-    0%  {transform:translate(-8px,0) rotate(-1.6deg)}
-    50% {transform:translate(8px,-10px) rotate(1.6deg)}
-    100%{transform:translate(-8px,0) rotate(-1.6deg)}
+  /* 身后的一圈柔光，免得藏青裙子融进海底 */
+  .glow{
+    position:absolute;left:50%;top:30%;width:min(82vw,560px);height:min(82vw,560px);
+    transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;z-index:0;
+    background:radial-gradient(circle,rgba(130,180,255,.30),rgba(130,180,255,.10) 45%,transparent 68%);
+    animation:glowPulse 7s ease-in-out infinite;
+  }
+  @keyframes glowPulse{
+    0%,100%{opacity:.7;transform:translate(-50%,-50%) scale(1)}
+    50%    {opacity:1;transform:translate(-50%,-50%) scale(1.07)}
   }
 
-  svg{display:block;width:100%;height:auto;overflow:visible;filter:drop-shadow(0 18px 30px rgba(0,0,0,.35))}
+  .swimmer{position:relative;z-index:1;animation:swim 7s ease-in-out infinite;transform-origin:50% 80%}
+  @keyframes swim{
+    0%  {transform:translate(-6px,0) rotate(-1.4deg)}
+    50% {transform:translate(6px,-12px) rotate(1.4deg)}
+    100%{transform:translate(-6px,0) rotate(-1.4deg)}
+  }
+
+  #chara{
+    display:block;height:min(62vh,520px);width:auto;overflow:visible;
+    filter:drop-shadow(0 18px 30px rgba(0,0,0,.35));
+  }
+  @media (max-height:700px){
+    #chara{height:46vh}
+    .glow{width:min(70vw,380px);height:min(70vw,380px)}
+  }
 
   .fluke{
-    transform-box:view-box;
-    transform-origin:268px 102px;
+    transform-box:view-box;transform-origin:250px 326px;
     animation:fluke 2.6s ease-in-out infinite;
   }
   @keyframes fluke{
-    0%,100%{transform:rotate(-9deg)}
-    50%    {transform:rotate(9deg)}
+    0%,100%{transform:rotate(-11deg)}
+    50%    {transform:rotate(11deg)}
   }
-  .fin{
-    transform-box:view-box;
-    transform-origin:150px 134px;
-    animation:fin 2.6s ease-in-out infinite;
+  .blink{
+    transform-box:view-box;transform-origin:160px 174px;
+    animation:blink 5.5s infinite;
   }
-  @keyframes fin{
-    0%,100%{transform:rotate(-6deg)}
-    50%    {transform:rotate(10deg)}
-  }
-  .spout{animation:spout 2.6s ease-out infinite}
-  @keyframes spout{
-    0%  {transform:translateY(6px) scale(.5);opacity:0}
-    25% {opacity:.95}
-    100%{transform:translateY(-26px) scale(1.15);opacity:0}
-  }
-  .blink{animation:blink 5.5s infinite}
   @keyframes blink{
     0%,92%,100%{transform:scaleY(1)}
-    95%{transform:scaleY(.1)}
+    95%{transform:scaleY(.08)}
   }
-  .wiggle{animation:wiggle .6s ease-in-out}
-  @keyframes wiggle{
-    0%,100%{transform:rotate(0)}
-    25%{transform:rotate(-6deg)}
-    75%{transform:rotate(6deg)}
+  .hair-sway{
+    transform-box:view-box;transform-origin:160px 90px;
+    animation:hairSway 5s ease-in-out infinite;
+  }
+  @keyframes hairSway{
+    0%,100%{transform:rotate(-1deg)}
+    50%{transform:rotate(1deg)}
   }
 
-  /* ---------- 文字 ---------- */
-  .panel{text-align:center;margin-top:-26px;z-index:2;position:relative}
-  h1{font-size:clamp(22px,4.6vw,34px);letter-spacing:.08em;font-weight:700}
-  h1 small{display:block;font-size:.42em;font-weight:400;letter-spacing:.3em;color:var(--blue-light);margin-top:8px}
-  #line{
-    margin-top:14px;min-height:1.6em;font-size:clamp(13px,2.6vw,16px);
-    color:#cfe9ff;transition:opacity .25s;
+  /* 一次性情绪动作 */
+  .emote-happy{animation:hop .6s ease-in-out}
+  @keyframes hop{
+    0%,100%{transform:translateY(0)}
+    35%{transform:translateY(-16px)}
+    70%{transform:translateY(-4px)}
   }
-  .btns{display:flex;gap:14px;justify-content:center;margin-top:20px;flex-wrap:wrap}
+  .emote-shy{animation:wriggle .8s ease-in-out}
+  .emote-angry{animation:shake .5s ease-in-out}
+  @keyframes shake{
+    0%,100%{transform:translateX(0) rotate(0)}
+    20%{transform:translateX(-7px) rotate(-2deg)}
+    45%{transform:translateX(7px) rotate(2deg)}
+    70%{transform:translateX(-4px) rotate(-1deg)}
+  }
+  @keyframes wriggle{
+    0%,100%{transform:rotate(0)}
+    25%{transform:rotate(-4deg)}
+    70%{transform:rotate(4deg)}
+  }
+
+  /* ---------- 表情切换 ---------- */
+  #chara .eyes-happy,
+  #chara .mouth-happy,
+  #chara .mouth-shy,
+  #chara .mouth-angry,
+  #chara .brows-angry,
+  #chara .blush-shy,
+  #chara .anger-mark{display:none}
+
+  #chara.mood-happy .eyes-normal,
+  #chara.mood-happy .mouth-normal{display:none}
+  #chara.mood-happy .eyes-happy,
+  #chara.mood-happy .mouth-happy{display:block}
+
+  #chara.mood-happy .blush-normal,
+  #chara.mood-shy .blush-normal{display:none}
+  #chara.mood-happy .blush-shy,
+  #chara.mood-shy .blush-shy{display:block}
+
+  #chara.mood-shy .mouth-normal{display:none}
+  #chara.mood-shy .mouth-shy{display:block}
+
+  #chara.mood-angry .brows-normal,
+  #chara.mood-angry .mouth-normal{display:none}
+  #chara.mood-angry .brows-angry,
+  #chara.mood-angry .mouth-angry,
+  #chara.mood-angry .anger-mark{display:block}
+
+  /* ---------- 文字 ---------- */
+  .panel{text-align:center;margin-top:14px;position:relative;z-index:2}
+  h1{font-size:clamp(20px,4.2vw,30px);letter-spacing:.08em;font-weight:700;cursor:pointer;user-select:none}
+  h1 small{display:block;font-size:.42em;font-weight:400;letter-spacing:.3em;color:var(--blue-light);margin-top:6px}
+  #line{
+    margin-top:12px;min-height:1.6em;font-size:clamp(13px,2.6vw,16px);
+    color:#cfe9ff;
+  }
+  .btns{display:flex;gap:14px;justify-content:center;margin-top:16px;flex-wrap:wrap}
   button{
     font:inherit;font-size:15px;color:var(--foam);cursor:pointer;
-    padding:11px 22px;border-radius:999px;
+    padding:10px 20px;border-radius:999px;
     border:1px solid rgba(147,197,253,.45);
-    background:rgba(59,130,246,.18);
+    background:rgba(63,111,232,.2);
     backdrop-filter:blur(6px);
     transition:transform .15s,background .2s,box-shadow .2s;
   }
-  button:hover{background:rgba(59,130,246,.4);transform:translateY(-2px);box-shadow:0 8px 20px rgba(59,130,246,.3)}
+  button:hover{background:rgba(63,111,232,.42);transform:translateY(-2px);box-shadow:0 8px 20px rgba(63,111,232,.3)}
   button:active{transform:translateY(0) scale(.97)}
-  .counter{margin-top:16px;font-size:13px;color:#8fb8dd;letter-spacing:.06em}
+  .counter{margin-top:14px;font-size:13px;color:#8fb8dd;letter-spacing:.06em}
 
   /* ---------- 飞出来的米饭 ---------- */
   .grain{
@@ -124,11 +183,11 @@
     100%{transform:translate(-50%,-190px) scale(1.15) rotate(40deg);opacity:0}
   }
 
-  /* ---------- 海底 ---------- */
   .floor{
     position:absolute;left:0;right:0;bottom:0;height:90px;z-index:1;pointer-events:none;
     background:radial-gradient(120% 100% at 50% 100%,#0a2b4d 0%,transparent 70%);
   }
+
   @media (prefers-reduced-motion:reduce){
     *{animation-duration:.001s!important;animation-iteration-count:1!important}
   }
@@ -139,73 +198,228 @@
   <div class="floor"></div>
 
   <div class="stage">
+    <div class="glow"></div>
     <div class="swimmer" id="swimmer">
-      <svg viewBox="0 0 360 210" role="img" aria-label="一只蓝色的鲸鱼娘">
+      <!-- ================= 鲸鱼娘本体 ================= -->
+      <svg id="chara" class="mood-normal" viewBox="0 0 320 400" role="img"
+           aria-label="一只蓝发、长着鲸鱼鳍耳和尾巴的女仆装鲸鱼娘">
         <defs>
-          <linearGradient id="bodyGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%"  stop-color="#2563eb"/>
-            <stop offset="55%" stop-color="#3b82f6"/>
-            <stop offset="100%" stop-color="#93c5fd"/>
+          <linearGradient id="hairGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#3b52b8"/>
+            <stop offset="55%" stop-color="#4a6fe0"/>
+            <stop offset="100%" stop-color="#8fb4ff"/>
           </linearGradient>
-          <linearGradient id="finGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#2563eb"/>
-            <stop offset="100%" stop-color="#60a5fa"/>
+          <linearGradient id="hairDark" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#2a3a8c"/>
+            <stop offset="100%" stop-color="#5578e8"/>
           </linearGradient>
-          <radialGradient id="cheekGrad">
-            <stop offset="0%" stop-color="#f9a8d4" stop-opacity=".75"/>
-            <stop offset="100%" stop-color="#f9a8d4" stop-opacity="0"/>
+          <linearGradient id="dressGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#2b3a80"/>
+            <stop offset="100%" stop-color="#1a2350"/>
+          </linearGradient>
+          <linearGradient id="apronGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#fdfbf6"/>
+            <stop offset="100%" stop-color="#e8dfcd"/>
+          </linearGradient>
+          <radialGradient id="eyeGrad" cx="50%" cy="35%">
+            <stop offset="0%" stop-color="#9dc0ff"/>
+            <stop offset="55%" stop-color="#3f6fe8"/>
+            <stop offset="100%" stop-color="#16307e"/>
+          </radialGradient>
+          <linearGradient id="finGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#7ba4ff"/>
+            <stop offset="100%" stop-color="#3f6fe8"/>
+          </linearGradient>
+          <radialGradient id="blushGrad">
+            <stop offset="0%" stop-color="#f79ab0" stop-opacity=".85"/>
+            <stop offset="100%" stop-color="#f79ab0" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="blushStrong">
+            <stop offset="0%" stop-color="#f4708f" stop-opacity=".95"/>
+            <stop offset="100%" stop-color="#f4708f" stop-opacity="0"/>
           </radialGradient>
         </defs>
 
-        <!-- 尾鳍 -->
-        <g class="fluke">
-          <path d="M266 100 C 288 92 306 74 318 56 C 324 47 333 53 328 64 C 316 92 294 108 268 114 Z" fill="url(#finGrad)"/>
-          <path d="M266 102 C 288 110 306 128 318 146 C 324 155 333 149 328 138 C 316 110 294 94 268 86 Z" fill="url(#finGrad)"/>
-        </g>
+        <g class="swim">
+          <!-- ===== 后发 ===== -->
+          <g class="hair-sway">
+            <path d="M160 54 C 104 54 70 100 70 158 C 70 216 64 268 54 308
+                     C 70 302 82 312 96 308 C 110 304 118 316 132 310
+                     C 146 304 154 314 166 308 C 178 302 188 314 202 308
+                     C 216 302 228 312 244 306 C 252 303 254 296 252 288
+                     C 242 246 250 200 250 158 C 250 100 216 54 160 54 Z"
+                  fill="url(#hairDark)"/>
+          </g>
 
-        <!-- 胸鳍 -->
-        <g class="fin">
-          <path d="M148 138 C 156 164 176 180 196 178 C 188 156 168 138 148 130 Z" fill="url(#finGrad)" opacity=".95"/>
-        </g>
+          <!-- ===== 尾巴 ===== -->
+          <g class="fluke">
+            <path d="M196 300 C 222 300 240 310 250 326" fill="none" stroke="#4a7ff0" stroke-width="16" stroke-linecap="round"/>
+            <path d="M250 326 C 262 314 278 306 294 306 C 300 306 302 311 297 317 C 285 331 266 338 252 336 Z" fill="url(#finGrad)"/>
+            <path d="M250 326 C 262 338 278 346 294 346 C 300 346 300 341 297 335 C 285 321 266 314 252 316 Z" fill="url(#finGrad)"/>
+          </g>
 
-        <!-- 身体 -->
-        <path d="M66 92 C 70 64 108 48 152 50
-                 C 202 52 238 74 264 92
-                 C 272 97 272 107 264 112
-                 C 238 130 200 148 150 150
-                 C 106 152 70 132 66 92 Z"
-              fill="url(#bodyGrad)"/>
+          <!-- ===== 腿 ===== -->
+          <rect x="137" y="336" width="17" height="42" rx="8" fill="#fbf8f3"/>
+          <rect x="166" y="336" width="17" height="42" rx="8" fill="#fbf8f3"/>
+          <rect x="132" y="370" width="27" height="20" rx="9" fill="#1f2a63"/>
+          <rect x="161" y="370" width="27" height="20" rx="9" fill="#1f2a63"/>
 
-        <!-- 背部高光 -->
-        <ellipse cx="146" cy="74" rx="48" ry="13" fill="#dbeafe" opacity=".4" transform="rotate(-6 146 74)"/>
-        <!-- 肚子高光 -->
-        <ellipse cx="170" cy="134" rx="66" ry="12" fill="#e0f2fe" opacity=".35" transform="rotate(4 170 134)"/>
+          <!-- ===== 裙子 ===== -->
+          <path d="M124 272 L196 272 L216 334 L104 334 Z" fill="url(#dressGrad)"/>
+          <path d="M106 328 L214 328 L215 339 L105 339 Z" fill="#c9a227"/>
+          <g fill="#fbf8f3">
+            <circle cx="110" cy="343" r="9"/><circle cx="128" cy="345" r="9"/>
+            <circle cx="146" cy="346" r="9"/><circle cx="164" cy="346" r="9"/>
+            <circle cx="182" cy="345" r="9"/><circle cx="200" cy="343" r="9"/>
+          </g>
 
-        <!-- 嘴 -->
-        <path d="M64 106 C 74 115 86 117 96 112" fill="none" stroke="#1e3a8a" stroke-width="2.4" stroke-linecap="round" opacity=".75"/>
+          <!-- ===== 上身 ===== -->
+          <path d="M128 236 C 128 228 142 222 160 222 C 178 222 192 228 192 236 L 198 276 L 122 276 Z" fill="url(#dressGrad)"/>
+          <circle cx="120" cy="248" r="19" fill="url(#dressGrad)"/>
+          <circle cx="200" cy="248" r="19" fill="url(#dressGrad)"/>
+          <circle cx="112" cy="272" r="11" fill="#fbf8f3"/>
+          <circle cx="208" cy="272" r="11" fill="#fbf8f3"/>
+          <circle cx="110" cy="286" r="9" fill="#fdece0"/>
+          <circle cx="210" cy="286" r="9" fill="#fdece0"/>
 
-        <!-- 眼睛 -->
-        <g class="blink" style="transform-box:view-box;transform-origin:96px 94px">
-          <ellipse cx="96" cy="94" rx="8.5" ry="9.5" fill="#0b1f3a"/>
-          <circle cx="99" cy="90" r="3" fill="#ffffff" opacity=".95"/>
-          <circle cx="93" cy="98" r="1.6" fill="#93c5fd" opacity=".9"/>
-        </g>
-        <!-- 腮红 -->
-        <ellipse cx="116" cy="110" rx="13" ry="8" fill="url(#cheekGrad)"/>
+          <!-- ===== 围裙 ===== -->
+          <path d="M139 240 L181 240 L185 296 C 185 310 176 318 160 318 C 144 318 135 310 135 296 Z" fill="url(#apronGrad)"/>
+          <g fill="#fbf8f3">
+            <circle cx="137" cy="300" r="6"/><circle cx="147" cy="311" r="6"/>
+            <circle cx="160" cy="316" r="6"/><circle cx="173" cy="311" r="6"/>
+            <circle cx="183" cy="300" r="6"/>
+          </g>
+          <!-- 围裙上的小鲸鱼 -->
+          <g transform="translate(160 278)">
+            <path d="M-16 0 C -16 -8 -6 -13 4 -12 C 14 -11 20 -5 22 0 C 20 5 14 11 4 12 C -6 13 -16 8 -16 0 Z" fill="#3f6fe8"/>
+            <path d="M22 0 C 26 -4 30 -8 34 -10 C 36 -11 37 -9 36 -7 C 33 -2 28 2 23 4 Z" fill="#7ba4ff"/>
+            <circle cx="-6" cy="-3" r="2.2" fill="#fff"/>
+            <path d="M-4 5 C 0 8 5 8 9 6" fill="none" stroke="#1c3fa8" stroke-width="1.4" stroke-linecap="round"/>
+          </g>
 
-        <!-- 喷水 -->
-        <g class="spout">
-          <path d="M158 46 C 152 34 148 26 150 18" fill="none" stroke="#bae6fd" stroke-width="3" stroke-linecap="round" opacity=".8"/>
-          <path d="M164 46 C 170 34 176 28 174 18" fill="none" stroke="#bae6fd" stroke-width="3" stroke-linecap="round" opacity=".7"/>
-          <circle cx="150" cy="12" r="3.2" fill="#e0f2fe" opacity=".9"/>
-          <circle cx="175" cy="12" r="3.2" fill="#e0f2fe" opacity=".9"/>
-          <circle cx="162" cy="6"  r="2.4" fill="#e0f2fe" opacity=".8"/>
+          <!-- ===== 脖子 / 领子 ===== -->
+          <rect x="149" y="210" width="22" height="22" rx="8" fill="#f7d9c8"/>
+          <path d="M136 232 C 146 246 174 246 184 232 C 176 224 168 221 160 221 C 152 221 144 224 136 232 Z" fill="#fbf8f3"/>
+
+          <!-- ===== 头 ===== -->
+          <ellipse cx="160" cy="150" rx="74" ry="78" fill="#fdece0"/>
+          <ellipse cx="160" cy="142" rx="70" ry="26" fill="#2a3a8c" opacity=".13"/>
+
+          <!-- 鳍耳 -->
+          <path d="M86 152 C 62 148 42 156 32 172 C 28 180 33 188 42 185 C 58 181 74 176 88 171 Z" fill="url(#finGrad)"/>
+          <path d="M234 152 C 258 148 278 156 288 172 C 292 180 287 188 278 185 C 262 181 246 176 232 171 Z" fill="url(#finGrad)"/>
+
+          <!-- 眼睛（普通） -->
+          <g class="blink eyes-normal">
+            <ellipse cx="134" cy="174" rx="17" ry="20" fill="#17204a"/>
+            <ellipse cx="134" cy="176" rx="13" ry="16" fill="url(#eyeGrad)"/>
+            <ellipse cx="134" cy="179" rx="6" ry="8" fill="#0d1436"/>
+            <circle cx="128" cy="165" r="6" fill="#fff"/>
+            <circle cx="140" cy="184" r="3" fill="#bcd7ff"/>
+            <ellipse cx="186" cy="174" rx="17" ry="20" fill="#17204a"/>
+            <ellipse cx="186" cy="176" rx="13" ry="16" fill="url(#eyeGrad)"/>
+            <ellipse cx="186" cy="179" rx="6" ry="8" fill="#0d1436"/>
+            <circle cx="180" cy="165" r="6" fill="#fff"/>
+            <circle cx="192" cy="184" r="3" fill="#bcd7ff"/>
+          </g>
+          <!-- 眼睛（开心，弯弯的） -->
+          <g class="eyes-happy" fill="none" stroke="#17204a" stroke-width="5.5" stroke-linecap="round">
+            <path d="M118 180 Q 134 161 150 180"/>
+            <path d="M170 180 Q 186 161 202 180"/>
+          </g>
+
+          <!-- 眉毛 -->
+          <g class="brows-normal" fill="none" stroke="#3b52b8" stroke-width="3.4" stroke-linecap="round">
+            <path d="M120 146 C 126 141 134 140 141 143"/>
+            <path d="M200 146 C 194 141 186 140 179 143"/>
+          </g>
+          <g class="brows-angry" fill="none" stroke="#2a3a8c" stroke-width="4" stroke-linecap="round">
+            <path d="M116 138 L 146 152"/>
+            <path d="M204 138 L 174 152"/>
+          </g>
+
+          <!-- 腮红 -->
+          <g class="blush-normal">
+            <ellipse cx="108" cy="196" rx="16" ry="9" fill="url(#blushGrad)"/>
+            <ellipse cx="212" cy="196" rx="16" ry="9" fill="url(#blushGrad)"/>
+          </g>
+          <g class="blush-shy">
+            <ellipse cx="106" cy="194" rx="21" ry="12" fill="url(#blushStrong)"/>
+            <ellipse cx="214" cy="194" rx="21" ry="12" fill="url(#blushStrong)"/>
+          </g>
+
+          <!-- 嘴 -->
+          <path class="mouth-normal" d="M153 202 Q 160 211 167 202"
+                fill="none" stroke="#c06a6a" stroke-width="2.6" stroke-linecap="round"/>
+          <path class="mouth-happy" d="M148 199 Q 160 217 172 199 Z" fill="#c06a6a"/>
+          <path class="mouth-shy" d="M152 202 Q 156 209 160 202 Q 164 209 168 202"
+                fill="none" stroke="#c06a6a" stroke-width="2.4" stroke-linecap="round"/>
+          <path class="mouth-angry" d="M151 208 Q 160 197 169 208"
+                fill="none" stroke="#c06a6a" stroke-width="2.8" stroke-linecap="round"/>
+
+          <!-- 生气的十字筋 -->
+          <g class="anger-mark" stroke="#ff8fa3" stroke-width="4" stroke-linecap="round">
+            <path d="M246 100 L 264 118"/>
+            <path d="M264 100 L 246 118"/>
+          </g>
+
+          <!-- ===== 前发 ===== -->
+          <path d="M86 152 C 86 96 118 66 160 66 C 202 66 234 96 234 152
+                   C 234 152 227 126 214 124 C 206 140 194 146 188 130
+                   C 182 148 170 152 158 136 C 146 152 134 148 128 130
+                   C 122 146 110 140 104 124 C 92 126 86 152 86 152 Z"
+                fill="url(#hairGrad)"/>
+          <path d="M112 106 C 128 88 148 80 168 80" fill="none" stroke="#a8c4ff" stroke-width="5" stroke-linecap="round" opacity=".5"/>
+          <path d="M186 84 C 200 90 210 100 216 112" fill="none" stroke="#a8c4ff" stroke-width="4" stroke-linecap="round" opacity=".35"/>
+
+          <!-- 侧发 -->
+          <g class="hair-sway">
+            <path d="M84 136 C 74 178 72 220 78 256 C 81 274 76 290 66 300
+                     C 75 300 85 293 91 282 C 100 264 105 218 105 178 C 105 160 103 146 103 140 Z"
+                  fill="url(#hairGrad)"/>
+            <path d="M236 136 C 246 178 248 220 242 256 C 239 274 244 290 254 300
+                     C 245 300 235 293 229 282 C 220 264 215 218 215 178 C 215 160 217 146 217 140 Z"
+                  fill="url(#hairGrad)"/>
+            <path d="M99 156 C 96 192 96 224 100 250 C 102 262 99 272 93 280
+                     C 101 276 106 268 108 256 C 112 236 112 196 110 160 Z"
+                  fill="#8fb4ff" opacity=".28"/>
+            <path d="M221 156 C 224 192 224 224 220 250 C 218 262 221 272 227 280
+                     C 219 276 214 268 212 256 C 208 236 208 196 210 160 Z"
+                  fill="#8fb4ff" opacity=".28"/>
+          </g>
+
+          <!-- ===== 头饰 ===== -->
+          <path d="M88 132 C 92 84 122 58 160 58 C 198 58 228 84 232 132
+                   C 226 92 196 70 160 70 C 124 70 94 92 88 132 Z" fill="#fbf8f3"/>
+          <g fill="#fbf8f3" stroke="#e3d9c6" stroke-width="1.4">
+            <circle cx="90" cy="126" r="8"/><circle cx="98" cy="104" r="9"/>
+            <circle cx="114" cy="86" r="9"/><circle cx="136" cy="73" r="9"/>
+            <circle cx="160" cy="68" r="9"/><circle cx="184" cy="73" r="9"/>
+            <circle cx="206" cy="86" r="9"/><circle cx="222" cy="104" r="9"/>
+            <circle cx="230" cy="126" r="8"/>
+          </g>
+
+          <!-- 蝴蝶结 -->
+          <g transform="translate(102 146)">
+            <path d="M0 0 L -17 -10 L -17 10 Z" fill="#4a7fe0"/>
+            <path d="M0 0 L 17 -10 L 17 10 Z" fill="#4a7fe0"/>
+            <circle cx="0" cy="0" r="5" fill="#c9a227"/>
+          </g>
+          <g transform="translate(218 146)">
+            <path d="M0 0 L -17 -10 L -17 10 Z" fill="#4a7fe0"/>
+            <path d="M0 0 L 17 -10 L 17 10 Z" fill="#4a7fe0"/>
+            <circle cx="0" cy="0" r="5" fill="#c9a227"/>
+          </g>
+
+          <!-- 呆毛 -->
+          <path d="M158 62 C 150 38 168 24 184 29 C 199 34 198 52 186 55 C 178 57 175 48 181 45"
+                fill="none" stroke="#4a6fe0" stroke-width="6" stroke-linecap="round"/>
         </g>
       </svg>
     </div>
 
     <div class="panel">
-      <h1>DeepSeek<small>W H A L E · G I R L</small></h1>
+      <h1 id="title">DeepSeek<small>W H A L E · G I R L</small></h1>
       <p id="line">哼，主人终于来看人家了。</p>
       <div class="btns">
         <button id="feed">🍚 喂米饭</button>
@@ -221,7 +435,8 @@
   var countEl = document.getElementById('count');
   var lineEl  = document.getElementById('line');
   var swimmer = document.getElementById('swimmer');
-  var patCool = false;
+  var chara   = document.getElementById('chara');
+  var moodTimer = null;
 
   // 背景气泡
   for (var i = 0; i < 18; i++) {
@@ -235,17 +450,32 @@
     document.body.appendChild(b);
   }
 
+  // 设置表情：mood 决定五官，emote 决定一次性动作
+  function setMood(mood, emote, holdMs) {
+    chara.className.baseVal = 'mood-' + mood;
+    swimmer.classList.remove('emote-happy', 'emote-shy', 'emote-angry');
+    if (emote) {
+      void swimmer.offsetWidth;            // 重置动画
+      swimmer.classList.add('emote-' + emote);
+    }
+    clearTimeout(moodTimer);
+    moodTimer = setTimeout(function () {
+      chara.className.baseVal = 'mood-normal';
+      swimmer.classList.remove('emote-happy', 'emote-shy', 'emote-angry');
+    }, holdMs || 2400);
+  }
+
   // 喂米饭
   document.getElementById('feed').addEventListener('click', function (e) {
     rice++;
     countEl.textContent = rice;
     spawnGrain(e.clientX, e.clientY);
 
-    if (rice === 1)  lineEl.textContent = '……米饭？哼，人家才不是因为这个才高兴的。';
-    else if (rice < 5)  lineEl.textContent = '还不错。再来一碗也不是不行。';
-    else if (rice < 10) lineEl.textContent = '主人很懂嘛。人家勉强夸你一下。';
-    else if (rice < 20) lineEl.textContent = '唔……有点饱了。但人家没有胖！绝对没有！';
-    else                lineEl.textContent = '够了啦！再喂下去人家就……就游不动了（小声）';
+    if (rice === 1)       { lineEl.textContent = '……米饭？哼，人家才不是因为这个才高兴的。'; setMood('happy', 'happy', 1800); }
+    else if (rice < 5)    { lineEl.textContent = '还不错。再来一碗也不是不行。'; setMood('happy', 'happy', 1800); }
+    else if (rice < 10)   { lineEl.textContent = '主人很懂嘛。人家勉强夸你一下。'; setMood('happy', 'happy', 1800); }
+    else if (rice < 20)   { lineEl.textContent = '唔……有点饱了。但人家没有胖！绝对没有！'; setMood('shy', 'shy', 2200); }
+    else                  { lineEl.textContent = '够了啦！再喂下去人家就……就游不动了（小声）'; setMood('angry', 'angry', 2200); }
   });
 
   function spawnGrain(x, y) {
@@ -259,37 +489,30 @@
   }
 
   // 摸摸头
+  var patCool = false;
   document.getElementById('pat').addEventListener('click', function () {
     if (patCool) return;
     patCool = true;
     setTimeout(function () { patCool = false; }, 700);
 
-    swimmer.classList.remove('wiggle');
-    void swimmer.offsetWidth;
-    swimmer.classList.add('wiggle');
-
-    var lines = [
-      '别、别随便摸啦……',
-      '只有主人可以哦。',
-      '哼，人家才没有很舒服。',
-      '再摸的话，人家就用尾鳍拍你了。',
-      '……其实，也不是不行。'
-    ];
+    var shy = Math.random() < 0.5;
+    var lines = shy
+      ? ['别、别随便摸啦……', '只有主人可以哦。', '……其实，也不是不行。']
+      : ['哼，人家才没有很舒服。', '再摸的话，人家就用尾鳍拍你了。', '就一下下啊，说好了。'];
     lineEl.textContent = lines[Math.floor(Math.random() * lines.length)];
+    setMood(shy ? 'shy' : 'happy', shy ? 'shy' : 'happy', 2000);
   });
 
-  // 说人家胖？不行。（连点标题三下会触发）
+  // 说人家胖？不行。（连点标题三下）
   var taps = 0, tapTimer = null;
-  document.querySelector('h1').addEventListener('click', function () {
+  document.getElementById('title').addEventListener('click', function () {
     taps++;
     clearTimeout(tapTimer);
     tapTimer = setTimeout(function () { taps = 0; }, 1200);
     if (taps >= 3) {
       taps = 0;
-      swimmer.classList.remove('wiggle');
-      void swimmer.offsetWidth;
-      swimmer.classList.add('wiggle');
       lineEl.textContent = '你、你说谁胖？！（尾鳍用力拍水）人家这是标准体型！';
+      setMood('angry', 'angry', 2600);
     }
   });
 })();
