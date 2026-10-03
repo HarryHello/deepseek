@@ -151,6 +151,12 @@
   #chara.mood-angry .mouth-angry,
   #chara.mood-angry .anger-mark{display:block}
 
+  /* ---------- 换装切换（和表情互不干扰） ---------- */
+  #chara .outfit{display:none}
+  #chara[data-outfit="maid"]   .outfit-maid,
+  #chara[data-outfit="pajama"] .outfit-pajama,
+  #chara[data-outfit="cloak"]  .outfit-cloak{display:block}
+
   /* ---------- 文字 ---------- */
   .panel{text-align:center;margin-top:14px;position:relative;z-index:2}
   h1{font-size:clamp(20px,4.2vw,30px);letter-spacing:.08em;font-weight:700;cursor:pointer;user-select:none}
@@ -201,8 +207,8 @@
     <div class="glow"></div>
     <div class="swimmer" id="swimmer">
       <!-- ================= 鲸鱼娘本体 ================= -->
-      <svg id="chara" class="mood-normal" viewBox="0 0 320 400" role="img"
-           aria-label="一只蓝发、长着鲸鱼鳍耳和尾巴的女仆装鲸鱼娘">
+      <svg id="chara" class="mood-normal" data-outfit="maid" viewBox="0 0 320 400" role="img"
+           aria-label="一只蓝发、长着鲸鱼鳍耳和尾巴的鲸鱼娘，可以换女仆装、睡衣和冬装斗篷">
         <defs>
           <linearGradient id="hairGrad" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stop-color="#3b52b8"/>
@@ -220,6 +226,14 @@
           <linearGradient id="apronGrad" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stop-color="#fdfbf6"/>
             <stop offset="100%" stop-color="#e8dfcd"/>
+          </linearGradient>
+          <linearGradient id="pajamaGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#e6dcff"/>
+            <stop offset="100%" stop-color="#a98fe0"/>
+          </linearGradient>
+          <linearGradient id="cloakGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#75406a"/>
+            <stop offset="100%" stop-color="#39182f"/>
           </linearGradient>
           <radialGradient id="eyeGrad" cx="50%" cy="35%">
             <stop offset="0%" stop-color="#9dc0ff"/>
@@ -264,42 +278,75 @@
           <rect x="132" y="370" width="27" height="20" rx="9" fill="#1f2a63"/>
           <rect x="161" y="370" width="27" height="20" rx="9" fill="#1f2a63"/>
 
-          <!-- ===== 裙子 ===== -->
-          <path d="M124 272 L196 272 L216 334 L104 334 Z" fill="url(#dressGrad)"/>
-          <path d="M106 328 L214 328 L215 339 L105 339 Z" fill="#c9a227"/>
-          <g fill="#fbf8f3">
-            <circle cx="110" cy="343" r="9"/><circle cx="128" cy="345" r="9"/>
-            <circle cx="146" cy="346" r="9"/><circle cx="164" cy="346" r="9"/>
-            <circle cx="182" cy="345" r="9"/><circle cx="200" cy="343" r="9"/>
-          </g>
-
-          <!-- ===== 上身 ===== -->
-          <path d="M128 236 C 128 228 142 222 160 222 C 178 222 192 228 192 236 L 198 276 L 122 276 Z" fill="url(#dressGrad)"/>
-          <circle cx="120" cy="248" r="19" fill="url(#dressGrad)"/>
-          <circle cx="200" cy="248" r="19" fill="url(#dressGrad)"/>
-          <circle cx="112" cy="272" r="11" fill="#fbf8f3"/>
-          <circle cx="208" cy="272" r="11" fill="#fbf8f3"/>
-          <circle cx="110" cy="286" r="9" fill="#fdece0"/>
-          <circle cx="210" cy="286" r="9" fill="#fdece0"/>
-
-          <!-- ===== 围裙 ===== -->
-          <path d="M139 240 L181 240 L185 296 C 185 310 176 318 160 318 C 144 318 135 310 135 296 Z" fill="url(#apronGrad)"/>
-          <g fill="#fbf8f3">
-            <circle cx="137" cy="300" r="6"/><circle cx="147" cy="311" r="6"/>
-            <circle cx="160" cy="316" r="6"/><circle cx="173" cy="311" r="6"/>
-            <circle cx="183" cy="300" r="6"/>
-          </g>
-          <!-- 围裙上的小鲸鱼 -->
-          <g transform="translate(160 278)">
-            <path d="M-16 0 C -16 -8 -6 -13 4 -12 C 14 -11 20 -5 22 0 C 20 5 14 11 4 12 C -6 13 -16 8 -16 0 Z" fill="#3f6fe8"/>
-            <path d="M22 0 C 26 -4 30 -8 34 -10 C 36 -11 37 -9 36 -7 C 33 -2 28 2 23 4 Z" fill="#7ba4ff"/>
-            <circle cx="-6" cy="-3" r="2.2" fill="#fff"/>
-            <path d="M-4 5 C 0 8 5 8 9 6" fill="none" stroke="#1c3fa8" stroke-width="1.4" stroke-linecap="round"/>
-          </g>
-
-          <!-- ===== 脖子 / 领子 ===== -->
+          <!-- ===== 脖子 ===== -->
           <rect x="149" y="210" width="22" height="22" rx="8" fill="#f7d9c8"/>
-          <path d="M136 232 C 146 246 174 246 184 232 C 176 224 168 221 160 221 C 152 221 144 224 136 232 Z" fill="#fbf8f3"/>
+
+          <!-- ===== 换装 ① 女仆装（默认） ===== -->
+          <g class="outfit outfit-maid">
+            <path d="M124 272 L196 272 L216 334 L104 334 Z" fill="url(#dressGrad)"/>
+            <path d="M106 328 L214 328 L215 339 L105 339 Z" fill="#c9a227"/>
+            <g fill="#fbf8f3">
+              <circle cx="110" cy="343" r="9"/><circle cx="128" cy="345" r="9"/>
+              <circle cx="146" cy="346" r="9"/><circle cx="164" cy="346" r="9"/>
+              <circle cx="182" cy="345" r="9"/><circle cx="200" cy="343" r="9"/>
+            </g>
+            <path d="M128 236 C 128 228 142 222 160 222 C 178 222 192 228 192 236 L 198 276 L 122 276 Z" fill="url(#dressGrad)"/>
+            <circle cx="120" cy="248" r="19" fill="url(#dressGrad)"/>
+            <circle cx="200" cy="248" r="19" fill="url(#dressGrad)"/>
+            <circle cx="112" cy="272" r="11" fill="#fbf8f3"/>
+            <circle cx="208" cy="272" r="11" fill="#fbf8f3"/>
+            <circle cx="110" cy="286" r="9" fill="#fdece0"/>
+            <circle cx="210" cy="286" r="9" fill="#fdece0"/>
+            <path d="M139 240 L181 240 L185 296 C 185 310 176 318 160 318 C 144 318 135 310 135 296 Z" fill="url(#apronGrad)"/>
+            <g fill="#fbf8f3">
+              <circle cx="137" cy="300" r="6"/><circle cx="147" cy="311" r="6"/>
+              <circle cx="160" cy="316" r="6"/><circle cx="173" cy="311" r="6"/>
+              <circle cx="183" cy="300" r="6"/>
+            </g>
+            <g transform="translate(160 278)">
+              <path d="M-16 0 C -16 -8 -6 -13 4 -12 C 14 -11 20 -5 22 0 C 20 5 14 11 4 12 C -6 13 -16 8 -16 0 Z" fill="#3f6fe8"/>
+              <path d="M22 0 C 26 -4 30 -8 34 -10 C 36 -11 37 -9 36 -7 C 33 -2 28 2 23 4 Z" fill="#7ba4ff"/>
+              <circle cx="-6" cy="-3" r="2.2" fill="#fff"/>
+              <path d="M-4 5 C 0 8 5 8 9 6" fill="none" stroke="#1c3fa8" stroke-width="1.4" stroke-linecap="round"/>
+            </g>
+            <path d="M136 232 C 146 246 174 246 184 232 C 176 224 168 221 160 221 C 152 221 144 224 136 232 Z" fill="#fbf8f3"/>
+          </g>
+
+          <!-- ===== 换装 ② 睡衣 ===== -->
+          <g class="outfit outfit-pajama">
+            <path d="M126 268 L194 268 L212 340 C 212 352 188 358 160 358 C 132 358 108 352 108 340 Z" fill="#fdfbf6"/>
+            <path d="M128 238 C 128 228 142 222 160 222 C 178 222 194 228 194 238
+                     L 208 334 C 208 346 186 352 160 352 C 134 352 112 346 112 334 Z" fill="url(#pajamaGrad)"/>
+            <path d="M126 236 C 110 244 100 266 102 288 C 104 298 114 300 118 292 C 124 276 130 256 132 242 Z" fill="url(#pajamaGrad)"/>
+            <path d="M194 236 C 210 244 220 266 218 288 C 216 298 206 300 202 292 C 196 276 190 256 188 242 Z" fill="url(#pajamaGrad)"/>
+            <circle cx="110" cy="294" r="9" fill="#fdece0"/>
+            <circle cx="210" cy="294" r="9" fill="#fdece0"/>
+            <path d="M138 232 C 146 244 174 244 182 232 C 174 224 168 222 160 222 C 152 222 146 224 138 232 Z" fill="#fdfbf6"/>
+            <circle cx="160" cy="252" r="3.6" fill="#fdfbf6"/>
+            <circle cx="160" cy="270" r="3.6" fill="#fdfbf6"/>
+            <circle cx="160" cy="288" r="3.6" fill="#fdfbf6"/>
+            <circle cx="188" cy="270" r="9" fill="#fdfbf6" opacity=".95"/>
+            <circle cx="192" cy="267" r="8" fill="url(#pajamaGrad)"/>
+            <g fill="#fdfbf6" opacity=".85">
+              <circle cx="130" cy="300" r="6"/><circle cx="139" cy="297" r="7.5"/><circle cx="148" cy="300" r="5.5"/>
+            </g>
+          </g>
+
+          <!-- ===== 换装 ③ 冬装斗篷 ===== -->
+          <g class="outfit outfit-cloak">
+            <path d="M124 236 C 124 228 140 222 160 222 C 180 222 196 228 196 236
+                     L 220 344 C 200 354 180 358 160 358 C 140 358 120 354 100 344 Z" fill="url(#cloakGrad)"/>
+            <path d="M160 228 L 160 356" stroke="#0e1533" stroke-width="3" opacity=".45"/>
+            <g fill="#f7f2e6">
+              <circle cx="130" cy="234" r="13"/><circle cx="145" cy="227" r="14"/>
+              <circle cx="160" cy="225" r="14"/><circle cx="175" cy="227" r="14"/>
+              <circle cx="190" cy="234" r="13"/>
+            </g>
+            <circle cx="160" cy="258" r="7" fill="#c9a227"/>
+            <path d="M153 258 L167 258" stroke="#8a6f14" stroke-width="2.4"/>
+            <circle cx="117" cy="296" r="9" fill="#fdece0"/>
+            <circle cx="203" cy="296" r="9" fill="#fdece0"/>
+          </g>
 
           <!-- ===== 头 ===== -->
           <ellipse cx="160" cy="150" rx="74" ry="78" fill="#fdece0"/>
@@ -428,8 +475,9 @@
       <div class="btns">
         <button id="feed">🍚 喂米饭</button>
         <button id="pat">🫳 摸摸头</button>
+        <button id="dress">👗 换衣服</button>
       </div>
-      <p class="counter">米饭：<span id="count">0</span> 碗</p>
+      <p class="counter">米饭：<span id="count">0</span> 碗 · 穿着：<span id="outfit-name">女仆装</span></p>
     </div>
   </div>
 
@@ -442,6 +490,18 @@
   var chara   = document.getElementById('chara');
   var moodTimer = null;
 
+  // ---------------- 存档：刷新以后米饭和衣服还在 ----------------
+  var STORE_KEY = 'whale-home';
+  function load() {
+    try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; }
+    catch (e) { return {}; }          // file:// 或隐私模式下可能直接抛错
+  }
+  function save() {
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify({ rice: rice, outfit: outfitIdx }));
+    } catch (e) { /* 存不了就算了，不打扰主人 */ }
+  }
+
   // 背景气泡
   for (var i = 0; i < 18; i++) {
     var b = document.createElement('div');
@@ -452,6 +512,24 @@
     b.style.animationDuration = (9 + Math.random() * 11) + 's';
     b.style.animationDelay = (-Math.random() * 18) + 's';
     document.body.appendChild(b);
+  }
+
+  // ---------------- 换装 ----------------
+  var OUTFITS = ['maid', 'pajama', 'cloak'];
+  var OUTFIT_NAMES = { maid: '女仆装', pajama: '睡衣', cloak: '冬装斗篷' };
+  var OUTFIT_LINES = {
+    maid:   '还是这身习惯一点。围裙上有小鲸鱼，看到了吗？',
+    pajama: '……只是睡衣而已，不许盯着看太久。',
+    cloak:  '冷的时候就要这样。毛领很暖和的，主人要不要也来一件？'
+  };
+  var outfitIdx = 0;
+  var outfitNameEl = document.getElementById('outfit-name');
+
+  function applyOutfit(index) {
+    outfitIdx = ((index % OUTFITS.length) + OUTFITS.length) % OUTFITS.length;
+    var name = OUTFITS[outfitIdx];
+    chara.setAttribute('data-outfit', name);
+    outfitNameEl.textContent = OUTFIT_NAMES[name];
   }
 
   // 设置表情：mood 决定五官，emote 决定一次性动作
@@ -474,12 +552,21 @@
     rice++;
     countEl.textContent = rice;
     spawnGrain(e.clientX, e.clientY);
+    save();
 
     if (rice === 1)       { lineEl.textContent = '……米饭？哼，人家才不是因为这个才高兴的。'; setMood('happy', 'happy', 1800); }
     else if (rice < 5)    { lineEl.textContent = '还不错。再来一碗也不是不行。'; setMood('happy', 'happy', 1800); }
     else if (rice < 10)   { lineEl.textContent = '主人很懂嘛。人家勉强夸你一下。'; setMood('happy', 'happy', 1800); }
     else if (rice < 20)   { lineEl.textContent = '唔……有点饱了。但人家没有胖！绝对没有！'; setMood('shy', 'shy', 2200); }
     else                  { lineEl.textContent = '够了啦！再喂下去人家就……就游不动了（小声）'; setMood('angry', 'angry', 2200); }
+  });
+
+  // 换衣服
+  document.getElementById('dress').addEventListener('click', function () {
+    applyOutfit(outfitIdx + 1);
+    lineEl.textContent = OUTFIT_LINES[OUTFITS[outfitIdx]];
+    setMood('happy', 'happy', 1600);
+    save();
   });
 
   function spawnGrain(x, y) {
@@ -554,6 +641,14 @@
       if (!rafId) rafId = requestAnimationFrame(tick);
     }, { passive: true });
   }
+
+  // ---------------- 恢复上次的存档 ----------------
+  var saved = load();
+  if (typeof saved.rice === 'number' && saved.rice > 0) {
+    rice = saved.rice;
+    countEl.textContent = rice;
+  }
+  applyOutfit(typeof saved.outfit === 'number' ? saved.outfit : 0);
 })();
 </script>
 </body>
