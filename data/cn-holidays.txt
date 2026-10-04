@@ -1,0 +1,53 @@
+# 中国法定节假日 / 调休上班日
+#
+# 格式：日期 类型 名称
+#   holiday = 法定节假日，全天按「空闲时段」计费
+#   makeup  = 调休上班日（本来是周末，被调成工作日）
+#
+# 来源：国务院办公厅关于2026年部分节假日安排的通知（国办发明电〔2025〕7号）
+#       https://www.gov.cn/zhengce/content/202511/content_7047090.htm
+#
+# 国务院每年 11 月前后会发下一年的通知。到期请新建 cn-holidays-2027.txt，
+# 或直接改这份文件——bin/peak.py 只会读你指定的那一份。
+#
+
+2026-01-01 holiday 元旦
+2026-01-02 holiday 元旦
+2026-01-03 holiday 元旦
+2026-02-15 holiday 春节
+2026-02-16 holiday 春节
+2026-02-17 holiday 春节
+2026-02-18 holiday 春节
+2026-02-19 holiday 春节
+2026-02-20 holiday 春节
+2026-02-21 holiday 春节
+2026-02-22 holiday 春节
+2026-02-23 holiday 春节
+2026-04-04 holiday 清明节
+2026-04-05 holiday 清明节
+2026-04-06 holiday 清明节
+2026-05-01 holiday 劳动节
+2026-05-02 holiday 劳动节
+2026-05-03 holiday 劳动节
+2026-05-04 holiday 劳动节
+2026-05-05 holiday 劳动节
+2026-06-19 holiday 端午节
+2026-06-20 holiday 端午节
+2026-06-21 holiday 端午节
+2026-09-25 holiday 中秋节
+2026-09-26 holiday 中秋节
+2026-09-27 holiday 中秋节
+2026-10-01 holiday 国庆节
+2026-10-02 holiday 国庆节
+2026-10-03 holiday 国庆节
+2026-10-04 holiday 国庆节
+2026-10-05 holiday 国庆节
+2026-10-06 holiday 国庆节
+2026-10-07 holiday 国庆节
+
+2026-01-04 makeup  元旦调休上班
+2026-02-14 makeup  春节调休上班
+2026-02-28 makeup  春节调休上班
+2026-05-09 makeup  劳动节调休上班
+2026-09-20 makeup  国庆节调休上班
+2026-10-10 makeup  国庆节调休上班

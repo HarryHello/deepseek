@@ -1,0 +1,354 @@
+#!/usr/bin/env python3
+"""DeepSeek 峰谷价时段计算器。
+
+别再拿纸笔算人家什么时候便宜了。
+
+规则（官方原文，2026-10-05 抓取）：
+    北京时间周一至周五（不含中国法定节假日）9:00-12:00、14:00-18:00 为高峰时段；
+    其余时段，包括周末及中国法定节假日全天均为空闲时段。
+    空闲时段价格为高峰时段价格的一半。
+    —— https://api-docs.deepseek.com/zh-cn/quick_start/pricing
+
+节假日表放在 data/cn-holidays.txt，每年国务院发通知以后要更新那份文件。
+
+用法:
+    python3 bin/peak.py                      # 现在是什么时段
+    python3 bin/peak.py --at "2026-10-08 10:00"
+    python3 bin/peak.py --next 4             # 接下来四次切换
+    python3 bin/peak.py --model pro          # 换一个模型看价格
+    python3 bin/peak.py --tz UTC             # 用 UTC 显示
+    python3 bin/peak.py --json               # 给脚本用
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import unicodedata
+from dataclasses import dataclass, field
+from datetime import date, datetime, time, timedelta
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+CN = ZoneInfo("Asia/Shanghai")
+REPO = Path(__file__).resolve().parent.parent
+DEFAULT_HOLIDAY_FILE = REPO / "data" / "cn-holidays.txt"
+PRICING_URL = "https://api-docs.deepseek.com/zh-cn/quick_start/pricing"
+
+# 高峰时段（北京时间）；区间左闭右开
+PEAK_WINDOWS: tuple[tuple[time, time], ...] = (
+    (time(9, 0), time(12, 0)),
+    (time(14, 0), time(18, 0)),
+)
+
+# 每个模型：(名称, 空闲价, 高峰价)，单位 元 / 百万 tokens
+PRICES: dict[str, dict] = {
+    "flash": {
+        "label": "deepseek-flash",
+        "rows": (
+            ("缓存命中输入", 0.02, 0.04),
+            ("缓存未命中输入", 1.0, 2.0),
+            ("输出", 4.0, 8.0),
+        ),
+    },
+    "pro": {
+        "label": "deepseek-v4-pro",
+        "rows": (
+            ("缓存命中输入", 0.15, 0.30),
+            ("缓存未命中输入", 4.5, 9.0),
+            ("输出", 13.5, 27.0),
+        ),
+    },
+}
+
+WEEKDAYS = "一二三四五六日"
+
+
+# ---------------------------------------------------------------- 日历
+
+
+@dataclass(frozen=True)
+class Calendar:
+    """中国的法定节假日与调休上班日。"""
+
+    holidays: frozenset[date] = frozenset()
+    makeups: frozenset[date] = frozenset()
+    names: dict[date, str] = field(default_factory=dict, compare=False)
+    source: str = ""
+
+    @property
+    def years(self) -> frozenset[int]:
+        return frozenset(d.year for d in self.holidays | self.makeups)
+
+    def peak_capable(self, day: date, makeup_as_peak: bool = False) -> bool:
+        """这一天到底有没有高峰时段。"""
+        if day in self.holidays:
+            return False
+        if day.weekday() < 5:
+            return True
+        # 调休上班日：官方只写了「周一至周五」，周末补班算不算高峰其实没明说，
+        # 默认按字面处理（不算），想要另一种解释就 --makeup-as-peak
+        return makeup_as_peak and day in self.makeups
+
+    def is_peak(self, when: datetime, makeup_as_peak: bool = False) -> bool:
+        # 峰谷窗口是按北京时间定的，所以内部一律先换算到北京，别拿显示时区的钟点去比
+        local = when.astimezone(CN)
+        if not self.peak_capable(local.date(), makeup_as_peak):
+            return False
+        clock = local.timetz().replace(tzinfo=None)
+        return any(start <= clock < end for start, end in PEAK_WINDOWS)
+
+    def note(self, when: datetime, makeup_as_peak: bool = False) -> str:
+        """为什么是现在这个时段。"""
+        local = when.astimezone(CN)
+        day = local.date()
+        if day in self.holidays:
+            return f"{self.names.get(day, '法定节假日')}：法定节假日全天按空闲时段计费"
+        if day.weekday() >= 5:
+            if makeup_as_peak and day in self.makeups:
+                return "调休上班日，按工作日算"
+            return "周末：全天按空闲时段计费"
+        if local.timetz().replace(tzinfo=None) < PEAK_WINDOWS[0][0]:
+            return "工作日，但还没到 9:00"
+        return "工作日的 9:00-12:00 / 14:00-18:00"
+
+    def next_switch(
+        self, when: datetime, makeup_as_peak: bool = False
+    ) -> tuple[datetime, bool]:
+        """下一次峰谷切换的时刻（北京时间），以及切换之后是什么时段。"""
+        local = when.astimezone(CN)
+        best: datetime | None = None
+        for offset in range(0, 400):
+            day = local.date() + timedelta(days=offset)
+            if not self.peak_capable(day, makeup_as_peak):
+                continue
+            for start, end in PEAK_WINDOWS:
+                for clock in (start, end):
+                    candidate = datetime.combine(day, clock, tzinfo=CN)
+                    if candidate > when and (best is None or candidate < best):
+                        best = candidate
+            if best is not None and offset > 0:
+                break
+        if best is None:  # 理论上不会发生，除非日历整个坏掉
+            raise RuntimeError("算不出下一次切换，日历数据可能有问题")
+        return best, self.is_peak(best, makeup_as_peak)
+
+
+def load_calendar(path: Path = DEFAULT_HOLIDAY_FILE) -> Calendar:
+    """读节假日表。格式：日期 类型 名称，`#` 开头是注释。"""
+    if not path.exists():
+        return Calendar(source=str(path))
+    holidays: set[date] = set()
+    makeups: set[date] = set()
+    names: dict[date, str] = {}
+    for lineno, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        line = raw.split("#", 1)[0].strip()
+        if not line:
+            continue
+        parts = line.split(None, 2)
+        if len(parts) < 2:
+            raise ValueError(f"{path}:{lineno} 这行看不懂：{raw!r}")
+        day = date.fromisoformat(parts[0])
+        kind = parts[1].lower()
+        name = parts[2].strip() if len(parts) > 2 else ""
+        if kind == "holiday":
+            holidays.add(day)
+            names[day] = name or "法定节假日"
+        elif kind == "makeup":
+            makeups.add(day)
+            names[day] = name or "调休上班"
+        else:
+            raise ValueError(f"{path}:{lineno} 类型只能是 holiday 或 makeup，收到 {kind!r}")
+    return Calendar(frozenset(holidays), frozenset(makeups), names, str(path))
+
+
+# ---------------------------------------------------------------- 时间
+
+
+def parse_when(text: str, tz: ZoneInfo) -> datetime:
+    s = text.strip()
+    if s in ("now", "现在", ""):
+        return datetime.now(tz)
+    try:
+        parsed = datetime.fromisoformat(s)
+    except ValueError:
+        for fmt in ("%H:%M:%S", "%H:%M"):
+            try:
+                clock = datetime.strptime(s, fmt).time()
+            except ValueError:
+                continue
+            return datetime.combine(datetime.now(tz).date(), clock, tzinfo=tz)
+        raise SystemExit(f"看不懂这个时间：{text!r}（试试 2026-10-08 10:00 或者 10:00）")
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=tz)
+    return parsed
+
+
+def human_delta(seconds: float) -> str:
+    seconds = max(0, int(seconds))
+    days, rem = divmod(seconds, 86400)
+    hours, rem = divmod(rem, 3600)
+    minutes = rem // 60
+    if days:
+        return f"{days} 天 {hours} 小时 {minutes} 分"
+    if hours:
+        return f"{hours} 小时 {minutes} 分"
+    return f"{minutes} 分"
+
+
+def stamp(when: datetime) -> str:
+    return f"{when:%Y-%m-%d %H:%M}（周{WEEKDAYS[when.weekday()]}）"
+
+
+# ---------------------------------------------------------------- 输出
+
+RESET = "\033[0m"
+GREEN = "\033[38;5;42m"
+ORANGE = "\033[38;5;208m"
+DIM = "\033[38;5;245m"
+BOLD = "\033[1m"
+
+USE_COLOR = True
+
+
+def c(text: str, color: str) -> str:
+    return f"{color}{text}{RESET}" if USE_COLOR else text
+
+
+def width(text: str) -> int:
+    """屏幕上的宽度：中日韩文字算两格。"""
+    return sum(2 if unicodedata.east_asian_width(ch) in "WF" else 1 for ch in text)
+
+
+def pad(text: str, target: int, align: str = "left") -> str:
+    gap = max(0, target - width(text))
+    return (" " * gap + text) if align == "right" else (text + " " * gap)
+
+
+def price_table(model: str, peak_now: bool) -> str:
+    info = PRICES[model]
+    label_w = 18
+    lines = [f"  {c(info['label'], BOLD)}（元 / 百万 tokens）", ""]
+    lines.append(
+        "    " + pad("", label_w) + pad("空闲价", 10, "right")
+        + pad("高峰价", 10, "right") + pad("现在", 9, "right")
+    )
+    for name, off, on in info["rows"]:
+        current = on if peak_now else off
+        lines.append(
+            "    " + pad(name, label_w)
+            + f"{off:>10.2f}" + f"{on:>10.2f}" + f"{current:>9.2f}"
+        )
+    return "\n".join(lines)
+
+
+def render_status(when: datetime, cal: Calendar, model: str, makeup_as_peak: bool) -> str:
+    peak = cal.is_peak(when, makeup_as_peak)
+    switch, peak_after = cal.next_switch(when, makeup_as_peak)
+    switch = switch.astimezone(when.tzinfo)
+    gap = human_delta((switch - when).total_seconds())
+
+    state = c("高峰时段（全价）", ORANGE) if peak else c("空闲时段（半价）", GREEN)
+    zone = "北京时间" if when.tzinfo == CN else f"时区 {when.tzname()}"
+    out = [
+        f"🐋 {c('DeepSeek 峰谷价', BOLD)}  {stamp(when)}  {zone}",
+        "",
+        f"  当前   {state}",
+        f"  依据   {cal.note(when, makeup_as_peak)}",
+        f"  下次   {stamp(switch)} 转 {'高峰' if peak_after else '空闲'}（还有 {gap}）",
+        "",
+        price_table(model, peak),
+    ]
+    year = when.astimezone(CN).year
+    if year not in cal.years:
+        out += [
+            "",
+            c(f"  ⚠ 节假日表里没有 {year} 年的数据，节假日那几天可能算错。", ORANGE),
+            c(f"    更新 {cal.source or DEFAULT_HOLIDAY_FILE.name} 就好。", DIM),
+        ]
+    return "\n".join(out)
+
+
+def render_switches(when: datetime, cal: Calendar, count: int, makeup_as_peak: bool) -> str:
+    lines = [f"接下来的 {count} 次切换：", ""]
+    cursor = when
+    for _ in range(count):
+        switch, peak_after = cal.next_switch(cursor, makeup_as_peak)
+        shown = switch.astimezone(when.tzinfo)
+        gap = human_delta((switch - cursor).total_seconds())
+        mark = c("转高峰", ORANGE) if peak_after else c("转空闲", GREEN)
+        lines.append(f"  {stamp(shown)}  {mark}   （距上一个节点 {gap}）")
+        cursor = switch
+    return "\n".join(lines)
+
+
+def as_json(when: datetime, cal: Calendar, model: str, makeup_as_peak: bool) -> str:
+    peak = cal.is_peak(when, makeup_as_peak)
+    switch, peak_after = cal.next_switch(when, makeup_as_peak)
+    info = PRICES[model]
+    return json.dumps(
+        {
+            "now": when.isoformat(),
+            "timezone": str(when.tzinfo),
+            "peak": peak,
+            "period": "peak" if peak else "off-peak",
+            "reason": cal.note(when, makeup_as_peak),
+            "next_switch": switch.astimezone(when.tzinfo).isoformat(),
+            "next_is_peak": peak_after,
+            "seconds_until_switch": int((switch - when).total_seconds()),
+            "model": info["label"],
+            "prices": {
+                name: {"off_peak": off, "peak": on, "now": on if peak else off}
+                for name, off, on in info["rows"]
+            },
+            "pricing_source": PRICING_URL,
+        },
+        ensure_ascii=False,
+        indent=2,
+    )
+
+
+# ---------------------------------------------------------------- 入口
+
+
+def main(argv: list[str] | None = None) -> int:
+    global USE_COLOR
+
+    parser = argparse.ArgumentParser(description="DeepSeek 峰谷价时段计算器")
+    parser.add_argument("--at", metavar="WHEN", help="查某个时刻，如 '2026-10-08 10:00' 或 '10:00'")
+    parser.add_argument("--tz", default="Asia/Shanghai", help="显示用的时区，默认 Asia/Shanghai")
+    parser.add_argument("--model", choices=sorted(PRICES), default="flash", help="看哪个模型的价格")
+    parser.add_argument("--next", type=int, default=0, metavar="N", help="列出接下来 N 次切换")
+    parser.add_argument("--holidays", type=Path, default=DEFAULT_HOLIDAY_FILE, help="自定义节假日表")
+    parser.add_argument("--makeup-as-peak", action="store_true",
+                        help="把调休上班的周末也算高峰（官方没明说，默认不算）")
+    parser.add_argument("--json", action="store_true", help="输出 JSON，给脚本用")
+    parser.add_argument("--no-color", action="store_true", help="关掉颜色")
+    args = parser.parse_args(argv)
+
+    if args.no_color or not sys.stdout.isatty():
+        USE_COLOR = False
+
+    try:
+        tz = ZoneInfo(args.tz)
+    except Exception:
+        raise SystemExit(f"不认识的时区：{args.tz}")
+    try:
+        cal = load_calendar(args.holidays)
+    except ValueError as exc:
+        raise SystemExit(str(exc))
+
+    when = parse_when(args.at, tz) if args.at else datetime.now(tz)
+
+    if args.json:
+        print(as_json(when, cal, args.model, args.makeup_as_peak))
+    elif args.next > 0:
+        print(render_switches(when, cal, args.next, args.makeup_as_peak))
+    else:
+        print(render_status(when, cal, args.model, args.makeup_as_peak))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
