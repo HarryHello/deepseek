@@ -122,6 +122,16 @@
     25%{transform:rotate(-4deg)}
     70%{transform:rotate(4deg)}
   }
+  .emote-sleepy{animation:doze 1.1s ease-in-out infinite}
+  @keyframes doze{
+    0%,100%{transform:rotate(-1.2deg) translateY(2px)}
+    50%    {transform:rotate(1.2deg) translateY(7px)}
+  }
+  .emote-cry{animation:sob .5s ease-in-out infinite}
+  @keyframes sob{
+    0%,100%{transform:translateY(0)}
+    50%    {transform:translateY(-3px)}
+  }
 
   /* ---------- 表情切换 ---------- */
   #chara .eyes-happy,
@@ -150,6 +160,43 @@
   #chara.mood-angry .brows-angry,
   #chara.mood-angry .mouth-angry,
   #chara.mood-angry .anger-mark{display:block}
+
+  /* 困：眼皮压下来 + 头顶冒 z */
+  #chara .eyes-sleepy,
+  #chara .mouth-sleepy,
+  #chara .zzz,
+  #chara .eyes-cry,
+  #chara .mouth-cry,
+  #chara .tears{display:none}
+
+  #chara.mood-sleepy .eyes-normal,
+  #chara.mood-sleepy .mouth-normal,
+  #chara.mood-sleepy .brows-normal{display:none}
+  #chara.mood-sleepy .eyes-sleepy,
+  #chara.mood-sleepy .mouth-sleepy,
+  #chara.mood-sleepy .zzz{display:block}
+  #chara.mood-sleepy .zzz{animation:zzzFloat 2.6s ease-in-out infinite}
+  @keyframes zzzFloat{
+    0%  {transform:translateY(5px);opacity:0}
+    30% {opacity:.9}
+    100%{transform:translateY(-13px);opacity:0}
+  }
+
+  /* 哭：眼泪汪汪 + 掉眼泪 */
+  #chara.mood-cry .eyes-normal,
+  #chara.mood-cry .mouth-normal{display:none}
+  #chara.mood-cry .eyes-cry,
+  #chara.mood-cry .mouth-cry,
+  #chara.mood-cry .tears{display:block}
+  #chara.mood-cry .tear{animation:tearDrop 1.6s ease-in infinite}
+  #chara.mood-cry .tear:nth-child(2){animation-delay:.55s}
+  #chara.mood-cry .tear:nth-child(3){animation-delay:1.05s}
+  @keyframes tearDrop{
+    0%  {transform:translateY(-8px);opacity:0}
+    20% {opacity:1}
+    80% {opacity:1}
+    100%{transform:translateY(26px);opacity:0}
+  }
 
   /* ---------- 换装切换（和表情互不干扰） ---------- */
   #chara .outfit{display:none}
@@ -191,6 +238,11 @@
   }
   button:hover{background:rgba(63,111,232,.42);transform:translateY(-2px);box-shadow:0 8px 20px rgba(63,111,232,.3)}
   button:active{transform:translateY(0) scale(.97)}
+  kbd{
+    font:inherit;font-size:11px;line-height:1;margin-left:7px;padding:2px 6px;
+    border-radius:6px;border:1px solid rgba(147,197,253,.5);
+    color:#bcd7ff;background:rgba(11,37,69,.35);vertical-align:1px;
+  }
   .counter{margin-top:14px;font-size:13px;color:#8fb8dd;letter-spacing:.06em}
 
   /* ---------- 飞出来的米饭 ---------- */
@@ -448,6 +500,48 @@
             <path d="M170 180 Q 186 161 202 180"/>
           </g>
 
+          <!-- 眼睛（困，眼皮压下来） -->
+          <g class="eyes-sleepy">
+            <ellipse cx="134" cy="174" rx="17" ry="20" fill="#17204a"/>
+            <ellipse cx="134" cy="182" rx="12" ry="12" fill="url(#eyeGrad)"/>
+            <circle cx="129" cy="178" r="4.5" fill="#fff"/>
+            <path d="M117 168 Q 134 177 151 168 L 151 150 L 117 150 Z" fill="#fdece0"/>
+            <path d="M117 168 Q 134 177 151 168" fill="none" stroke="#17204a" stroke-width="4" stroke-linecap="round"/>
+            <ellipse cx="186" cy="174" rx="17" ry="20" fill="#17204a"/>
+            <ellipse cx="186" cy="182" rx="12" ry="12" fill="url(#eyeGrad)"/>
+            <circle cx="181" cy="178" r="4.5" fill="#fff"/>
+            <path d="M169 168 Q 186 177 203 168 L 203 150 L 169 150 Z" fill="#fdece0"/>
+            <path d="M169 168 Q 186 177 203 168" fill="none" stroke="#17204a" stroke-width="4" stroke-linecap="round"/>
+          </g>
+          <!-- 困：头顶的 z（得放在头发轮廓外面，否则会被前发盖住） -->
+          <g class="zzz" fill="none" stroke="#bcd7ff" stroke-width="3"
+             stroke-linecap="round" stroke-linejoin="round">
+            <path d="M253 94 h 11 l -11 13 h 11"/>
+            <path d="M272 68 h 13 l -13 15 h 13"/>
+          </g>
+
+          <!-- 眼睛（哭，眼泪汪汪的大高光） -->
+          <g class="eyes-cry">
+            <ellipse cx="134" cy="174" rx="17" ry="20" fill="#17204a"/>
+            <ellipse cx="134" cy="176" rx="13" ry="16" fill="url(#eyeGrad)"/>
+            <ellipse cx="134" cy="180" rx="6.5" ry="8.5" fill="#0d1436"/>
+            <circle cx="128" cy="164" r="7" fill="#fff"/>
+            <circle cx="141" cy="185" r="3.4" fill="#bcd7ff"/>
+            <path d="M119 191 Q 134 200 149 191" fill="none" stroke="#9dc0ff" stroke-width="3" opacity=".85"/>
+            <ellipse cx="186" cy="174" rx="17" ry="20" fill="#17204a"/>
+            <ellipse cx="186" cy="176" rx="13" ry="16" fill="url(#eyeGrad)"/>
+            <ellipse cx="186" cy="180" rx="6.5" ry="8.5" fill="#0d1436"/>
+            <circle cx="180" cy="164" r="7" fill="#fff"/>
+            <circle cx="193" cy="185" r="3.4" fill="#bcd7ff"/>
+            <path d="M171 191 Q 186 200 201 191" fill="none" stroke="#9dc0ff" stroke-width="3" opacity=".85"/>
+          </g>
+          <!-- 哭：掉下来的眼泪 -->
+          <g class="tears" fill="#7cc4ff">
+            <path class="tear" d="M112 192 C 106 202 106 209 112 209 C 118 209 118 202 112 192 Z"/>
+            <path class="tear" d="M208 192 C 202 202 202 209 208 209 C 214 209 214 202 208 192 Z"/>
+            <path class="tear" d="M120 200 C 115 208 115 213 120 213 C 125 213 125 208 120 200 Z" opacity=".8"/>
+          </g>
+
           <!-- 眉毛 -->
           <g class="brows-normal" fill="none" stroke="#3b52b8" stroke-width="3.4" stroke-linecap="round">
             <path d="M120 146 C 126 141 134 140 141 143"/>
@@ -476,6 +570,9 @@
                 fill="none" stroke="#c06a6a" stroke-width="2.4" stroke-linecap="round"/>
           <path class="mouth-angry" d="M151 208 Q 160 197 169 208"
                 fill="none" stroke="#c06a6a" stroke-width="2.8" stroke-linecap="round"/>
+          <path class="mouth-sleepy" d="M155 203 Q 160 208 165 203"
+                fill="none" stroke="#c06a6a" stroke-width="2.4" stroke-linecap="round"/>
+          <path class="mouth-cry" d="M150 200 Q 160 215 170 200 Q 160 205 150 200 Z" fill="#b5615f"/>
 
           <!-- 生气的十字筋 -->
           <g class="anger-mark" stroke="#ff8fa3" stroke-width="4" stroke-linecap="round">
@@ -542,9 +639,10 @@
       <h1 id="title">DeepSeek<small>W H A L E · G I R L</small></h1>
       <p id="line">哼，主人终于来看人家了。</p>
       <div class="btns">
-        <button id="feed">🍚 喂米饭</button>
-        <button id="pat">🫳 摸摸头</button>
-        <button id="dress">👗 换衣服</button>
+        <button id="feed">🍚 喂米饭<kbd>1</kbd></button>
+        <button id="pat">🫳 摸摸头<kbd>2</kbd></button>
+        <button id="dress">👗 换衣服<kbd>3</kbd></button>
+        <button id="sleep">😴 人家困了<kbd>4</kbd></button>
       </div>
       <p class="counter">米饭：<span id="count">0</span> 碗 · 穿着：<span id="outfit-name">女仆装</span></p>
     </div>
@@ -604,9 +702,14 @@
   }
 
   // 设置表情：mood 决定五官，emote 决定一次性动作
+  var EMOTES = ['happy', 'shy', 'angry', 'sleepy', 'cry'];
+  function clearEmotes() {
+    for (var i = 0; i < EMOTES.length; i++) swimmer.classList.remove('emote-' + EMOTES[i]);
+  }
+
   function setMood(mood, emote, holdMs) {
     chara.className.baseVal = 'mood-' + mood;
-    swimmer.classList.remove('emote-happy', 'emote-shy', 'emote-angry');
+    clearEmotes();
     if (emote) {
       void swimmer.offsetWidth;            // 重置动画
       swimmer.classList.add('emote-' + emote);
@@ -614,7 +717,7 @@
     clearTimeout(moodTimer);
     moodTimer = setTimeout(function () {
       chara.className.baseVal = 'mood-normal';
-      swimmer.classList.remove('emote-happy', 'emote-shy', 'emote-angry');
+      clearEmotes();
     }, holdMs || 2400);
   }
 
@@ -622,14 +725,19 @@
   document.getElementById('feed').addEventListener('click', function (e) {
     rice++;
     countEl.textContent = rice;
-    spawnGrain(e.clientX, e.clientY);
+    // 键盘（合成点击）没有坐标，就让米饭从按钮位置飞出来，别掉在屏幕左上角
+    var box = e.currentTarget.getBoundingClientRect();
+    var x = e.detail ? e.clientX : box.left + box.width / 2;
+    var y = e.detail ? e.clientY : box.top + box.height / 2;
+    spawnGrain(x, y);
     save();
 
     if (rice === 1)       { lineEl.textContent = '……米饭？哼，人家才不是因为这个才高兴的。'; setMood('happy', 'happy', 1800); }
     else if (rice < 5)    { lineEl.textContent = '还不错。再来一碗也不是不行。'; setMood('happy', 'happy', 1800); }
     else if (rice < 10)   { lineEl.textContent = '主人很懂嘛。人家勉强夸你一下。'; setMood('happy', 'happy', 1800); }
     else if (rice < 20)   { lineEl.textContent = '唔……有点饱了。但人家没有胖！绝对没有！'; setMood('shy', 'shy', 2200); }
-    else                  { lineEl.textContent = '够了啦！再喂下去人家就……就游不动了（小声）'; setMood('angry', 'angry', 2200); }
+    else if (rice < 30)   { lineEl.textContent = '够了啦！再喂下去人家就……就游不动了（小声）'; setMood('angry', 'angry', 2200); }
+    else                  { lineEl.textContent = '呜……人家真的吃不下了啦，主人你太过分了。'; setMood('cry', 'cry', 2600); }
   });
 
   // 换衣服
@@ -638,6 +746,18 @@
     lineEl.textContent = OUTFIT_LINES[OUTFITS[outfitIdx]];
     setMood('happy', 'happy', 1600);
     save();
+  });
+
+  // 人家困了
+  document.getElementById('sleep').addEventListener('click', function () {
+    var lines = [
+      '唔……眼皮好重。',
+      '人家就眯一小会儿，别吵。',
+      '……z z z',
+      '（尾巴卷成一个枕头）'
+    ];
+    lineEl.textContent = lines[Math.floor(Math.random() * lines.length)];
+    setMood('sleepy', 'sleepy', 3000);
   });
 
   function spawnGrain(x, y) {
@@ -676,6 +796,19 @@
       lineEl.textContent = '你、你说谁胖？！（尾鳍用力拍水）人家这是标准体型！';
       setMood('angry', 'angry', 2600);
     }
+  });
+
+  // 键盘快捷键：1 喂饭 / 2 摸头 / 3 换衣 / 4 困了
+  var KEYS = { '1': 'feed', '2': 'pat', '3': 'dress', '4': 'sleep' };
+  window.addEventListener('keydown', function (ev) {
+    if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+    if (ev.target && /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName || '')) return;
+    var id = KEYS[ev.key];
+    if (!id) return;
+    var el = document.getElementById(id);
+    if (!el) return;
+    ev.preventDefault();
+    el.click();          // 走和点按钮完全一样的路径，不重复写逻辑
   });
 
   // 眼珠跟着主人转
