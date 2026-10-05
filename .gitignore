@@ -4,3 +4,7 @@ __pycache__/
 .venv/
 venv/
 *.log
+
+# Go 对拍的编译产物（源码要提交，二进制不要）
+bin/peakgo/peakgo
+*.test
