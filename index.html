@@ -245,6 +245,16 @@
   }
   .counter{margin-top:14px;font-size:13px;color:#8fb8dd;letter-spacing:.06em}
 
+  /* ---------- 峰谷状态 ---------- */
+  .peak{margin-top:8px;font-size:13px;letter-spacing:.04em;color:#9fc6e8}
+  .peak .dot{
+    display:inline-block;width:8px;height:8px;border-radius:50%;
+    margin-right:7px;vertical-align:1px;background:#5ccf7a;
+    box-shadow:0 0 8px rgba(92,207,122,.85);
+  }
+  .peak.is-peak{color:#ffc98a}
+  .peak.is-peak .dot{background:#ff9d5c;box-shadow:0 0 8px rgba(255,157,92,.85)}
+
   /* ---------- 飞出来的米饭 ---------- */
   .grain{
     position:fixed;font-size:22px;pointer-events:none;z-index:9;
@@ -645,6 +655,7 @@
         <button id="sleep">😴 人家困了<kbd>4</kbd></button>
       </div>
       <p class="counter">米饭：<span id="count">0</span> 碗 · 穿着：<span id="outfit-name">女仆装</span></p>
+      <p class="peak" id="peak"><span class="dot"></span><span id="peak-text">算一下现在贵不贵…</span></p>
     </div>
   </div>
 
@@ -845,6 +856,85 @@
       if (!rafId) rafId = requestAnimationFrame(tick);
     }, { passive: true });
   }
+
+  // ---------------- 现在是峰时还是谷时 ----------------
+  // 规则跟 bin/peak.py 完全一样（同一套边界、同一套口径），只是换成了 JS。
+  // 节假日清单是从 data/cn-holidays.txt 生成的，改动那份文件时这里也要一起换；
+  // tests/test_home_peak.py 会检查两边是否一致，并且拿 JS 的答案去对拍 Python 的答案。
+  var PEAK_HOLIDAYS = "2026-01-01 2026-01-02 2026-01-03 2026-02-15 2026-02-16 2026-02-17 2026-02-18 2026-02-19 2026-02-20 2026-02-21 2026-02-22 2026-02-23 2026-04-04 2026-04-05 2026-04-06 2026-05-01 2026-05-02 2026-05-03 2026-05-04 2026-05-05 2026-06-19 2026-06-20 2026-06-21 2026-09-25 2026-09-26 2026-09-27 2026-10-01 2026-10-02 2026-10-03 2026-10-04 2026-10-05 2026-10-06 2026-10-07".split(" ");
+  var PEAK_MAKEUPS  = "2026-01-04 2026-02-14 2026-02-28 2026-05-09 2026-09-20 2026-10-10".split(" ");
+  var CN_OFFSET = 8 * 3600 * 1000;            // 中国不用夏令时，恒为 UTC+8
+  var PEAK_WINDOWS = [[9, 12], [14, 18]];     // 北京时间，左闭右开
+
+  var holidaySet = {}, makeupSet = {};
+  PEAK_HOLIDAYS.forEach(function (k) { holidaySet[k] = 1; });
+  PEAK_MAKEUPS.forEach(function (k) { makeupSet[k] = 1; });
+
+  function cnParts(ms) {
+    var d = new Date(ms + CN_OFFSET);
+    return {
+      y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, day: d.getUTCDate(),
+      h: d.getUTCHours(), min: d.getUTCMinutes(),
+      dow: d.getUTCDay()                       // 0 = 周日
+    };
+  }
+  function dayKey(p) {
+    return p.y + "-" + (p.m < 10 ? "0" : "") + p.m + "-" + (p.day < 10 ? "0" : "") + p.day;
+  }
+  function peakCapable(p) {
+    if (holidaySet[dayKey(p)]) return false;   // 法定节假日：全天谷价
+    return p.dow >= 1 && p.dow <= 5;           // 调休上班的周末按字面不算高峰，跟命令行版一致
+  }
+  function isPeakAt(ms) {
+    var p = cnParts(ms);
+    if (!peakCapable(p)) return false;
+    for (var i = 0; i < PEAK_WINDOWS.length; i++) {
+      if (p.h >= PEAK_WINDOWS[i][0] && p.h < PEAK_WINDOWS[i][1]) return true;
+    }
+    return false;
+  }
+  function cnInstant(y, m, day, hour) {
+    return Date.UTC(y, m - 1, day, hour) - CN_OFFSET;
+  }
+  function nextSwitchAt(ms) {
+    var p = cnParts(ms), cur = isPeakAt(ms), best = null;
+    for (var off = 0; off < 400; off++) {
+      var q = cnParts(Date.UTC(p.y, p.m - 1, p.day + off, 12));  // 12:00Z 落在同一个北京日
+      if (!peakCapable(q)) continue;
+      for (var w = 0; w < PEAK_WINDOWS.length; w++) {
+        for (var j = 0; j < 2; j++) {
+          var cand = cnInstant(q.y, q.m, q.day, PEAK_WINDOWS[w][j]);
+          if (cand > ms && (best === null || cand < best)) best = cand;
+        }
+      }
+      if (best !== null && off > 0) break;
+    }
+    return { at: best, peak: !cur };
+  }
+
+  var peakEl = document.getElementById('peak');
+  var peakTextEl = document.getElementById('peak-text');
+
+  function fmtGap(ms) {
+    var mins = Math.max(0, Math.round(ms / 60000));
+    var d = Math.floor(mins / 1440), h = Math.floor((mins % 1440) / 60), m = mins % 60;
+    if (d) return d + " 天 " + h + " 小时";
+    if (h) return h + " 小时 " + m + " 分";
+    return m + " 分";
+  }
+  function renderPeak() {
+    var now = Date.now();
+    var peak = isPeakAt(now);
+    var next = nextSwitchAt(now);
+    peakEl.className = 'peak' + (peak ? ' is-peak' : '');
+    peakTextEl.textContent = (peak ? '现在是峰时 · 全价' : '现在是谷时 · 半价')
+      + ' · 距转' + (next.peak ? '峰' : '谷') + '还有 ' + fmtGap(next.at - now);
+  }
+  renderPeak();
+  setInterval(renderPeak, 30000);
+
+  // 给测试用：可以从外面拿任意时刻来问
+  window.whalePeak = { isPeakAt: isPeakAt, nextSwitchAt: nextSwitchAt };
 
   // ---------------- 恢复上次的存档 ----------------
   var saved = load();
