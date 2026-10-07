@@ -30,7 +30,10 @@
 | `tests/test_peak_go.py` | Go / Python 对拍（5 项，没装 go 就跳过） |
 | `tests/test_peak_rs.py` | Rust / Python 对拍（6 项，含 Rust 自带单元测试，没装 rustc 就跳过） |
 | `tests/test_home_peak.py` | 主页峰谷小挂件：节假日清单一致性 + JS / Python 对拍（4 项） |
+| `tests/test_ci_config.py` | CI 与 Makefile 的一致性（5 项） |
 | `tests/peak_cases.py` | 对拍共用的时间点清单与比较逻辑 |
+| `Makefile` | `make test` / `make lint` / `make peak`，本地和 CI 跑同一条命令 |
+| `.github/workflows/ci.yml` | GitHub Actions：工具链自检 → `make lint` → `make test` |
 | `assets/character.jpg` | 主人给的设定图（三视图） |
 | `assets/preview.png` | 主页的预览图 |
 | `assets/moods.png` | 六种表情的对照图 |
@@ -166,10 +169,38 @@ python3 bin/peak.py --json                    # 给脚本用
 **跑全部测试**
 
 ```bash
-python3 -m unittest discover -s tests -v
+make test        # 全部；Go / Rust / 浏览器不在的话那几项自动跳过
+make test-py     # 只跑纯 Python 那部分，秒出结果
+make lint        # gofmt / go vet / rustfmt
+make peak        # 顺便看一眼现在贵不贵
+make help        # 就这几个命令
 ```
 
-目前 63 项：小助手 16 + 峰谷计算器 31 + Go 对拍 5 + Rust 对拍与单元测试 6 + 主页挂件 4 + 源码检查。
+目前 68 项：小助手 16 + 峰谷计算器 31 + Go 对拍 5 + Rust 对拍与单元测试 6
++ 主页挂件 4 + CI 配置 5 + 源码检查。
+
+## CI
+
+`.github/workflows/ci.yml`，跑的就是本地那两条命令：
+
+```
+工具链自检（python / go / rustc / rustfmt）
+  → make lint
+  → make test
+```
+
+Go 和 Rust 是给对拍用的：**跑不起来不算失败，但那就等于少了两份交叉验证**，
+所以自检那一步会大声确认它们真的在。Rust 版不依赖任何 crate，Go 版没有依赖，
+整个流程不需要联网拉包。
+
+有两件事老实说：
+
+- **这份 CI 到现在一次都没真跑过。** 本地仓库比 `origin/main` 领先 13 个提交
+  （远程还停在 `first commit`），没人 push 过，GitHub 那边自然什么都不知道。
+- 本机没有 YAML 解析器，人家是用 Ruby 自带的 psych 验的语法：
+  `ruby -ryaml -e 'YAML.load_file(".github/workflows/ci.yml")'`。
+  另外 `tests/test_ci_config.py` 会盯着 CI 里 `make` 的每个目标在 Makefile 里真实存在——
+  免得线上红在一个跟代码毫无关系的地方。
 
 ## 同一套规则，写了四遍
 
@@ -255,7 +286,8 @@ python3 bin/peak.py --model flash   # 元 / 百万 tokens，连「现在」那�
 - [x] ~~下一门想试试 Rust——同样的对拍套路，再验一次规则~~ 写了，而且它第一次跑就暴露了一个真 bug（见上面）
 - [x] ~~把峰谷状态搬上主页~~ 主页最下面那行就是，顺便成了第四个对拍对象
 - [ ] 每年 11 月前后更新 `data/cn-holidays.txt`（国务院发通知的时候，记得 index.html 里那份内嵌副本也要换）
-- [ ] 把这一整套测试接进 CI（目前还是手工跑）
+- [x] ~~把这一整套测试接进 CI~~ workflow 和 Makefile 都写好了，**但还没 push，所以一次都没真跑过**
+- [ ] push 之后看第一遍 CI 的结果——本地绿不代表线上绿（Python 版本、浏览器、Go/Rust 版本都不一样）
 
 ---
 

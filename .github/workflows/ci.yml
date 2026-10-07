@@ -1,0 +1,38 @@
+name: tests
+
+# 本地怎么跑，这里就怎么跑：make lint && make test
+# Rust 版不用任何 crate，Go 版没有依赖，所以不需要联网拉包。
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # Go 和 Rust 是给对拍用的。跑不起来不是失败，但那样就等于少了两份交叉验证，
+      # 所以这里先大声确认它们真的在。
+      - name: 工具链自检（对拍要用）
+        run: |
+          python3 --version
+          go version
+          rustc --version
+          rustfmt --version
+          make --version | head -1
+          command -v google-chrome || echo "（这台机器没装 Chrome，主页挂件的对拍会被跳过）"
+
+      - name: 源码检查
+        run: make lint
+
+      - name: 全部测试
+        run: make test

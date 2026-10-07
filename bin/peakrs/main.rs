@@ -167,7 +167,12 @@ fn fmt_cn(epoch: i64) -> String {
     let (y, m, d) = civil_from_days(days);
     format!(
         "{:04}-{:02}-{:02}T{:02}:{:02}:{:02}+08:00",
-        y, m, d, sod / 3600, (sod % 3600) / 60, sod % 60
+        y,
+        m,
+        d,
+        sod / 3600,
+        (sod % 3600) / 60,
+        sod % 60
     )
 }
 
@@ -176,7 +181,12 @@ fn fmt_utc(epoch: i64) -> String {
     let (y, m, d) = civil_from_days(days);
     format!(
         "{:04}-{:02}-{:02}T{:02}:{:02}:{:02}Z",
-        y, m, d, sod / 3600, (sod % 3600) / 60, sod % 60
+        y,
+        m,
+        d,
+        sod / 3600,
+        (sod % 3600) / 60,
+        sod % 60
     )
 }
 

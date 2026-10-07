@@ -1,0 +1,28 @@
+# 鲸鱼娘小窝的常用命令。
+# CI 里跑的就是 `make lint && make test`——本地怎么样，线上就怎么样。
+
+.PHONY: help test test-py lint peak clean
+
+help:            ## 看看有哪些命令
+	@grep -E '^[a-z-]+:.*?##' $(MAKEFILE_LIST) | sed 's/:.*##/\t/' | column -t -s "$$(printf '\t')"
+
+test:            ## 全部测试（Go / Rust / 浏览器不在的话会自动跳过）
+	python3 -m unittest discover -s tests -v
+
+test-py:         ## 只跑纯 Python 那部分，秒出结果
+	python3 -m unittest tests.test_peak tests.test_whale_cli
+
+lint:            ## 源码检查：gofmt / go vet / rustfmt
+	@cd bin/peakgo && files="$$(gofmt -l .)"; \
+	  if [ -n "$$files" ]; then echo "gofmt 需要格式化：$$files"; exit 1; fi; \
+	  echo "gofmt OK"
+	cd bin/peakgo && go vet ./...
+	@cd bin/peakgo && go build -o /dev/null . && echo "go build OK"
+	rustfmt --check bin/peakrs/main.rs && echo "rustfmt OK"
+
+peak:            ## 看一眼现在贵不贵
+	python3 bin/peak.py
+
+clean:
+	find . -name __pycache__ -type d -prune -exec rm -rf {} +
+	rm -f bin/peakgo/peakgo

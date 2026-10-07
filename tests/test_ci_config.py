@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+"""CI 配置与 Makefile 的一致性。
+
+这台机器上没有 YAML 解析器（PyYAML 没装），所以这里不做完整 YAML 校验，
+只把关结构：CI 里 `make` 的每个目标，Makefile 里都得真的存在——
+不然线上会红在一个跟代码毫无关系的地方。
+
+完整的 YAML 解析是用 Ruby 自带的 psych 手工验过的：
+    ruby -ryaml -e 'YAML.load_file(".github/workflows/ci.yml")'
+
+跑法（在仓库根目录）:
+    python3 -m unittest discover -s tests -v
+"""
+
+from __future__ import annotations
+
+import pathlib
+import re
+import subprocess
+import unittest
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+CI = ROOT / ".github" / "workflows" / "ci.yml"
+MAKEFILE = ROOT / "Makefile"
+
+
+class TestCiConfig(unittest.TestCase):
+    def setUp(self):
+        if not CI.exists() or not MAKEFILE.exists():
+            self.skipTest("还没有 CI 配置或 Makefile")
+        self.ci = CI.read_text(encoding="utf-8")
+        self.mk = MAKEFILE.read_text(encoding="utf-8")
+
+    def test_ci_runs_lint_and_tests(self):
+        self.assertIn("make lint", self.ci)
+        self.assertIn("make test", self.ci)
+
+    def test_every_make_target_used_in_ci_exists(self):
+        used = set(re.findall(r"\bmake\s+([a-z][\w-]*)", self.ci))
+        defined = set(re.findall(r"^([a-z][\w-]*):", self.mk, re.M))
+        self.assertTrue(used, "CI 里一个 make 都没用？")
+        missing = used - defined
+        self.assertEqual(missing, set(), f"CI 用了 Makefile 里没有的目标：{sorted(missing)}")
+
+    def test_python_version_supports_zoneinfo(self):
+        m = re.search(r'python-version:\s*"(\d+)\.(\d+)"', self.ci)
+        self.assertIsNotNone(m, "CI 里得写死 python-version")
+        major, minor = int(m.group(1)), int(m.group(2))
+        self.assertGreaterEqual((major, minor), (3, 9), "zoneinfo 要 3.9 以上")
+
+    def test_make_test_actually_runs_unittest(self):
+        dry = subprocess.run(["make", "-n", "test"], cwd=ROOT,
+                             capture_output=True, text=True, timeout=60)
+        self.assertEqual(dry.returncode, 0, dry.stderr)
+        self.assertIn("unittest", dry.stdout, "make test 得真的在跑测试")
+
+    def test_ci_checks_the_toolchains_it_needs(self):
+        """对拍依赖 go / rustc，CI 里得先确认它们在。"""
+        for tool in ("go version", "rustc --version"):
+            self.assertIn(tool, self.ci)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
