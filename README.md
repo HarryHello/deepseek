@@ -25,6 +25,7 @@
 | `bin/peakgo/` | 同一套规则的 Go 实现，专门用来跟上面那份对拍 |
 | `bin/peakrs/` | 同一套规则的 Rust 实现（只用 std，不依赖任何 crate） |
 | `data/cn-holidays.txt` | 中国法定节假日 / 调休上班日（每年要更新） |
+| `tests/test_whale.py` | 终端鲸鱼的测试（27 项） |
 | `tests/test_whale_cli.py` | 小助手的测试（16 项） |
 | `tests/test_peak.py` | 峰谷计算器的测试（31 项） |
 | `tests/test_peak_go.py` | Go / Python 对拍（5 项，没装 go 就跳过） |
@@ -176,8 +177,17 @@ make peak        # 顺便看一眼现在贵不贵
 make help        # 就这几个命令
 ```
 
-目前 68 项：小助手 16 + 峰谷计算器 31 + Go 对拍 5 + Rust 对拍与单元测试 6
-+ 主页挂件 4 + CI 配置 5 + 源码检查。
+目前 95 项，按文件分：
+
+| 测试文件 | 项数 | 管什么 |
+| --- | --- | --- |
+| `test_whale.py` | 27 | 终端鲸鱼：三种尾鳍姿势、气泡节奏、窄终端拒绝、Ctrl+C、fps 换算 |
+| `test_whale_cli.py` | 16 | 小助手的招牌规矩、关键词路由、命令行行为 |
+| `test_peak.py` | 31 | 峰谷计算器的边界、节假日、调休、跨时区、价格表对齐 |
+| `test_peak_go.py` | 5 | Go 对拍 + `gofmt` / `go vet` |
+| `test_peak_rs.py` | 7 | Rust 对拍、单元测试、零 warning、不许引入外部 crate |
+| `test_home_peak.py` | 4 | 主页挂件：两份清单一致 + JS / Python 对拍 |
+| `test_ci_config.py` | 5 | CI 里 `make` 的目标在 Makefile 里真实存在 |
 
 ## CI
 
@@ -288,6 +298,7 @@ python3 bin/peak.py --model flash   # 元 / 百万 tokens，连「现在」那�
 - [ ] 每年 11 月前后更新 `data/cn-holidays.txt`（国务院发通知的时候，记得 index.html 里那份内嵌副本也要换）
 - [x] ~~把这一整套测试接进 CI~~ workflow 和 Makefile 都写好了，**但还没 push，所以一次都没真跑过**
 - [ ] push 之后看第一遍 CI 的结果——本地绿不代表线上绿（Python 版本、浏览器、Go/Rust 版本都不一样）
+- [x] ~~给最早的 `bin/whale.py` 补测试~~ 补了 27 项——它是家里唯一一个裸奔的工具，现在不是了
 
 ---
 

@@ -64,6 +64,11 @@ LINES = [
     "…………（假装没在看你）",
 ]
 
+# 终端至少要有这么宽，鲸鱼才游得开。
+# 注意：最宽的一行（尾鳍向下的那一帧）正好就是 52 列，一点余量都没有——
+# 谁把画面改宽了，就得跟着把这个数往上调，tests/test_whale.py 会盯着这件事。
+MIN_WIDTH = 52
+
 
 def build_whale(phase: int) -> list[str]:
     tail = TAILS[phase % len(TAILS)]
@@ -116,8 +121,8 @@ def main(argv: list[str] | None = None) -> int:
         USE_COLOR = False
 
     width, height = shutil.get_terminal_size((80, 24))
-    if width < 52:
-        print("终端太窄了啦，人家游不开……请至少开到 52 列。")
+    if width < MIN_WIDTH:
+        print(f"终端太窄了啦，人家游不开……请至少开到 {MIN_WIDTH} 列。")
         return 1
 
     total = args.frames if args.frames > 0 else 10**9
