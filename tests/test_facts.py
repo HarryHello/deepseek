@@ -1,0 +1,171 @@
+#!/usr/bin/env python3
+"""事实台账的测试。
+
+重点不是"台账能读"，而是**台账跟代码不许跑偏**：
+台账里写 flash 输出是 4.00/8.00，peak.py 里就也必须是 4.00/8.00；
+台账说 33 天节假日，数据文件里就得真躺 33 天。
+
+另外 staleness 的判断用 `--now` 注入日期，不看墙上时钟——不然测试会随时间自己变红。
+
+跑法（在仓库根目录）:
+    python3 -m unittest discover -s tests -v
+"""
+
+from __future__ import annotations
+
+import json
+import pathlib
+import subprocess
+import sys
+import unittest
+from datetime import date
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "bin"))
+
+import facts  # noqa: E402
+import peak  # noqa: E402
+
+FACTS = facts.load_facts()
+BY_ID = {f["id"]: f for f in FACTS["facts"]}
+
+
+def run_cli(*args: str) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        [sys.executable, str(ROOT / "bin" / "facts.py"), "--no-color", *args],
+        capture_output=True, text=True, timeout=60,
+    )
+
+
+class TestStructure(unittest.TestCase):
+    def test_ids_are_unique_and_present(self):
+        ids = [f["id"] for f in FACTS["facts"]]
+        self.assertEqual(len(ids), len(set(ids)), f"id 重复：{ids}")
+        self.assertTrue(ids)
+
+    def test_required_fields(self):
+        for fact in FACTS["facts"]:
+            with self.subTest(id=fact["id"]):
+                for key in ("id", "summary", "source", "checked_at", "recheck_after_days"):
+                    self.assertIn(key, fact)
+
+    def test_sources_are_https(self):
+        for fact in FACTS["facts"]:
+            with self.subTest(id=fact["id"]):
+                self.assertTrue(fact["source"].startswith("https://"), fact["source"])
+
+    def test_dates_parse(self):
+        for fact in FACTS["facts"]:
+            with self.subTest(id=fact["id"]):
+                date.fromisoformat(fact["checked_at"])
+                self.assertIsInstance(fact["recheck_after_days"], int)
+                self.assertGreater(fact["recheck_after_days"], 0)
+
+    def test_starts_at_is_after_checked_at(self):
+        """还没生效的事，生效时间总得在核对之后。"""
+        for fact in FACTS["facts"]:
+            if "starts_at" not in fact:
+                continue
+            with self.subTest(id=fact["id"]):
+                self.assertGreater(
+                    facts.datetime.fromisoformat(fact["starts_at"]).date(),
+                    date.fromisoformat(fact["checked_at"]),
+                )
+
+
+class TestMatchesCode(unittest.TestCase):
+    """台账 ↔ 代码，谁也不许单方面改口。"""
+
+    def test_flash_prices_match_peak_py(self):
+        ledger = BY_ID["deepseek-price-flash"]["prices"]["flash"]
+        code = {name: [off, on] for name, off, on in peak.PRICES["flash"]["rows"]}
+        self.assertEqual(code["缓存命中输入"], ledger["cache_hit"])
+        self.assertEqual(code["缓存未命中输入"], ledger["cache_miss"])
+        self.assertEqual(code["输出"], ledger["output"])
+
+    def test_pro_prices_match_peak_py(self):
+        ledger = BY_ID["deepseek-price-pro"]["prices"]["pro"]
+        code = {name: [off, on] for name, off, on in peak.PRICES["pro"]["rows"]}
+        self.assertEqual(code["缓存命中输入"], ledger["cache_hit"])
+        self.assertEqual(code["缓存未命中输入"], ledger["cache_miss"])
+        self.assertEqual(code["输出"], ledger["output"])
+
+    def test_peak_windows_match_code(self):
+        self.assertEqual(peak.PEAK_WINDOWS, ((peak.time(9), peak.time(12)),
+                                             (peak.time(14), peak.time(18))))
+        summary = BY_ID["deepseek-peak-rule"]["summary"]
+        for needle in ("9:00-12:00", "14:00-18:00", "周一至周五"):
+            self.assertIn(needle, summary)
+
+    def test_holiday_counts_match_data_file(self):
+        cal = peak.load_calendar()
+        counts = BY_ID["cn-holidays-2026"]["counts"]
+        self.assertEqual(len(cal.holidays), counts["holidays"],
+                         "台账里的节假日天数和 data/cn-holidays.txt 对不上")
+        self.assertEqual(len(cal.makeups), counts["makeups"])
+
+    def test_no_price_fact_for_unknown_model(self):
+        for fact in FACTS["facts"]:
+            for model in fact.get("prices", {}):
+                with self.subTest(id=fact["id"], model=model):
+                    self.assertIn(model, peak.PRICES, f"台账写了一个 peak.py 里没有的模型：{model}")
+
+
+class TestStaleness(unittest.TestCase):
+    """用注入日期验状态机，不碰墙上时钟。"""
+
+    def check(self, day: str) -> dict:
+        got = run_cli("--now", day)
+        self.assertEqual(got.returncode, 0, got.stderr)
+        return {f["id"]: f for f in json.loads(run_cli("--now", day, "--json").stdout)["facts"]}
+
+    def test_fresh_on_the_checked_day(self):
+        rows = self.check("2026-10-20")
+        self.assertEqual(rows["deepseek-peak-rule"]["state"], "ok")
+        self.assertEqual(rows["cn-holidays-2026"]["state"], "ok")
+
+    def test_billing_fact_is_pending_before_november(self):
+        rows = self.check("2026-10-31")
+        self.assertEqual(rows["search-fetch-billing"]["state"], "pending")
+        self.assertFalse(rows["search-fetch-billing"]["needs_attention"])
+
+    def test_billing_fact_goes_live_after_november(self):
+        rows = self.check("2026-11-02")
+        self.assertEqual(rows["search-fetch-billing"]["state"], "live")
+        self.assertTrue(rows["search-fetch-billing"]["needs_attention"])
+
+    def test_strict_exits_1_when_something_is_due(self):
+        self.assertEqual(run_cli("--now", "2026-10-20", "--strict").returncode, 0)
+        self.assertEqual(run_cli("--now", "2026-11-02", "--strict").returncode, 1)
+
+    def test_old_facts_go_stale(self):
+        rows = self.check("2027-06-01")
+        self.assertEqual(rows["deepseek-peak-rule"]["state"], "stale")
+        self.assertEqual(run_cli("--now", "2027-06-01", "--strict").returncode, 1)
+
+    def test_json_shape(self):
+        payload = json.loads(run_cli("--now", "2026-10-20", "--json").stdout)
+        self.assertIn("today", payload)
+        self.assertEqual(len(payload["facts"]), len(FACTS["facts"]))
+        for row in payload["facts"]:
+            for key in ("id", "state", "age_days", "needs_attention", "source", "summary"):
+                self.assertIn(key, row)
+
+
+class TestCli(unittest.TestCase):
+    def test_plain_run_mentions_every_fact(self):
+        got = run_cli("--now", "2026-10-20")
+        self.assertEqual(got.returncode, 0, got.stderr)
+        for fact in FACTS["facts"]:
+            self.assertIn(fact["id"], got.stdout)
+
+    def test_no_color_codes_when_piped(self):
+        self.assertNotIn("\033[", run_cli("--now", "2026-10-20").stdout)
+
+    def test_bad_date_exits(self):
+        got = run_cli("--now", "明年")
+        self.assertNotEqual(got.returncode, 0)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

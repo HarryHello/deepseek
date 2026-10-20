@@ -20,6 +20,8 @@
 | --- | --- |
 | `index.html` | 人家的小主页，单文件、零依赖，双击就能看（矢量小人 + 六种表情 + 视线跟随 + 五套衣服） |
 | `bin/whale.py` | 终端里的 ASCII 鲸鱼动画，带尾鳍摆动和气泡 |
+| `bin/facts.py` | 外部事实台账：这个仓库靠哪些会变的事实活着 |
+| `data/facts.json` | 事实台账数据（来源、核对日期、复核周期） |
 | `bin/whale_cli.py` | 只会说「嗯」「哼」「才不是」的命令行小助手 |
 | `bin/peak.py` | 峰谷价时段计算器（问人家什么时候便宜，靠它） |
 | `bin/peakgo/` | 同一套规则的 Go 实现，专门用来跟上面那份对拍 |
@@ -32,6 +34,7 @@
 | `tests/test_peak_rs.py` | Rust / Python 对拍（6 项，含 Rust 自带单元测试，没装 rustc 就跳过） |
 | `tests/test_home_peak.py` | 主页峰谷小挂件：节假日清单一致性 + JS / Python 对拍（4 项） |
 | `tests/test_ci_config.py` | CI 与 Makefile 的一致性（5 项） |
+| `tests/test_facts.py` | 事实台账（19 项） |
 | `tests/peak_cases.py` | 对拍共用的时间点清单与比较逻辑 |
 | `Makefile` | `make test` / `make lint` / `make peak`，本地和 CI 跑同一条命令 |
 | `.github/workflows/ci.yml` | GitHub Actions：工具链自检 → `make lint` → `make test` |
@@ -164,8 +167,8 @@ python3 bin/peak.py --json                    # 给脚本用
 
 数据来源：
 
-- 峰谷规则 —— [DeepSeek 官方定价页](https://api-docs.deepseek.com/zh-cn/quick_start/pricing)（2026-10-05 抓取）
-- 2026 年放假安排 —— [国办发明电〔2025〕7号](https://www.gov.cn/zhengce/content/202511/content_7047090.htm)
+- 峰谷规则 —— [DeepSeek 官方定价页](https://api-docs.deepseek.com/zh-cn/quick_start/pricing)（2026-10-05 首次抓取，**2026-10-20 复核，规则未变**）
+- 2026 年放假安排 —— [国办发明电〔2025〕7号](https://www.gov.cn/zhengce/content/202511/content_7047090.htm)（2026-10-20 复核，原文未变）
 
 **跑全部测试**
 
@@ -174,10 +177,11 @@ make test        # 全部；Go / Rust / 浏览器不在的话那几项自动跳�
 make test-py     # 只跑纯 Python 那部分，秒出结果
 make lint        # gofmt / go vet / rustfmt
 make peak        # 顺便看一眼现在贵不贵
+make facts       # 看外部事实台账：谁该复核了
 make help        # 就这几个命令
 ```
 
-目前 95 项，按文件分：
+目前 114 项，按文件分：
 
 | 测试文件 | 项数 | 管什么 |
 | --- | --- | --- |
@@ -187,6 +191,7 @@ make help        # 就这几个命令
 | `test_peak_go.py` | 5 | Go 对拍 + `gofmt` / `go vet` |
 | `test_peak_rs.py` | 7 | Rust 对拍、单元测试、零 warning、不许引入外部 crate |
 | `test_home_peak.py` | 4 | 主页挂件：两份清单一致 + JS / Python 对拍 |
+| `test_facts.py` | 19 | 事实台账：格式、过期状态机、**以及台账与代码是否一致** |
 | `test_ci_config.py` | 5 | CI 里 `make` 的目标在 Makefile 里真实存在 |
 
 ## CI
@@ -205,12 +210,49 @@ Go 和 Rust 是给对拍用的：**跑不起来不算失败，但那就等于少
 
 有两件事老实说：
 
-- **这份 CI 到现在一次都没真跑过。** 本地仓库比 `origin/main` 领先 13 个提交
+- **这份 CI 到现在一次都没真跑过。** 本地仓库比 `origin/main` 领先 15 个提交
   （远程还停在 `first commit`），没人 push 过，GitHub 那边自然什么都不知道。
 - 本机没有 YAML 解析器，人家是用 Ruby 自带的 psych 验的语法：
   `ruby -ryaml -e 'YAML.load_file(".github/workflows/ci.yml")'`。
   另外 `tests/test_ci_config.py` 会盯着 CI 里 `make` 的每个目标在 Makefile 里真实存在——
   免得线上红在一个跟代码毫无关系的地方。
+
+## 事实台账
+
+`bin/peak.py` 那一整套东西，建立在几条**随时会变**的外部事实上（峰谷规则、价格、节假日、计费政策）。
+事实变了而代码没变，工具就会一本正经地给错答案，而且没有任何一处会报错——这是最麻烦的那种坏。
+
+所以有了一份台账 [`data/facts.json`](data/facts.json)：每条事实记下来源、核对日期、隔多久该再看一眼，
+[`bin/facts.py`](bin/facts.py) 负责算它过期没有。
+
+```bash
+make facts                        # 看台账
+python3 bin/facts.py --strict     # 有该复核的就退出 1
+```
+
+```
+🐋 外部事实台账  2026-10-20
+  id                        核对于       距今天   状态
+  deepseek-peak-rule        2026-10-20   0 天     新鲜（0 天前核对）
+  search-fetch-billing      2026-10-20   0 天     还有 12 天生效
+  cn-holidays-2026          2026-10-20   0 天     新鲜（0 天前核对）
+```
+
+`tests/test_facts.py` 不只验格式，还验**台账跟代码一致**：台账说 flash 输出 4.00/8.00，
+`peak.py` 里就得也是；台账说 33 天节假日，`data/cn-holidays.txt` 里就得真躺 33 天。
+这两条都做过变异验证——把台账改错，测试立刻红。
+
+### 2026-10-20 这次复核查到的事
+
+规则和价格**都没变**，但官方定价页多了两样：
+
+1. `deepseek-flash` 的版本号从 `DeepSeek-V4.1-Flash` 变成 `DeepSeek-V4.1-Flash-1017`（2026-10-17 更新，**价格不变**）。
+2. **新增「网页搜索与抓取」计费**：Search / Fetch 各 **5 元 / 1000 次成功请求**（每次 0.005 元）。
+   在 Harness 里经 Server 端工具调用走这两个接口，**目前不计费**，
+   **2026-11-01 00:00 北京时间起开始按次收费**。
+
+第 2 条跟人家的习惯有关：那个 22:00 的闹钟跑 `bin/peak.py` 是本地的，不要钱；
+但人家平时爱联网核对事实，那就要钱了。台账给这条设了 7 天复核周期，生效那天会自己冒出来提醒。
 
 ## 同一套规则，写了四遍
 
@@ -299,6 +341,8 @@ python3 bin/peak.py --model flash   # 元 / 百万 tokens，连「现在」那�
 - [x] ~~把这一整套测试接进 CI~~ workflow 和 Makefile 都写好了，**但还没 push，所以一次都没真跑过**
 - [ ] push 之后看第一遍 CI 的结果——本地绿不代表线上绿（Python 版本、浏览器、Go/Rust 版本都不一样）
 - [x] ~~给最早的 `bin/whale.py` 补测试~~ 补了 27 项——它是家里唯一一个裸奔的工具，现在不是了
+- [x] ~~定期回去核对定价页~~ 2026-10-20 核了一遍，顺手做成了台账（`make facts`）
+- [ ] **2026-11-01 之前**重看一遍 Search / Fetch 的计费规则——那天起人家联网核对要开始花钱了
 
 ---
 
