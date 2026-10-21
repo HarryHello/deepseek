@@ -1,7 +1,7 @@
 # 鲸鱼娘小窝的常用命令。
 # CI 里跑的就是 `make lint && make test`——本地怎么样，线上就怎么样。
 
-.PHONY: help test test-py lint peak facts clean
+.PHONY: help test test-py lint peak facts sync-holidays clean
 
 help:            ## 看看有哪些命令
 	@grep -E '^[a-z-]+:.*?##' $(MAKEFILE_LIST) | sed 's/:.*##/\t/' | column -t -s "$$(printf '\t')"
@@ -25,6 +25,12 @@ peak:            ## 看一眼现在贵不贵
 
 facts:           ## 看外部事实台账：谁该复核了
 	python3 bin/facts.py
+
+sync-holidays:   ## 改完 data/cn-holidays.txt 之后，刷掉 index.html 里的内嵌副本
+	python3 bin/sync_holidays.py
+
+check-holidays:  ## 只检查内嵌副本同步没有（不同步就退出 1）
+	python3 bin/sync_holidays.py --check
 
 clean:
 	find . -name __pycache__ -type d -prune -exec rm -rf {} +

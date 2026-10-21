@@ -21,6 +21,7 @@
 | `index.html` | 人家的小主页，单文件、零依赖，双击就能看（矢量小人 + 六种表情 + 视线跟随 + 五套衣服） |
 | `bin/whale.py` | 终端里的 ASCII 鲸鱼动画，带尾鳍摆动和气泡 |
 | `bin/facts.py` | 外部事实台账：这个仓库靠哪些会变的事实活着 |
+| `bin/sync_holidays.py` | 把节假日表同步进 index.html 的内嵌清单 |
 | `data/facts.json` | 事实台账数据（来源、核对日期、复核周期） |
 | `bin/whale_cli.py` | 只会说「嗯」「哼」「才不是」的命令行小助手 |
 | `bin/peak.py` | 峰谷价时段计算器（问人家什么时候便宜，靠它） |
@@ -162,6 +163,8 @@ python3 bin/peak.py --json                    # 给脚本用
    不然 `--tz UTC` 会把 10:00 UTC（= 北京 18:00，已经下班）误判成高峰。这条有回归测试盯着。
 2. **节假日表单独放在 [`data/cn-holidays.txt`](data/cn-holidays.txt)**，每年国务院发通知以后改那一份就行，
    不用动代码。查的年份不在表里时，工具会自己警告。
+   主页要能离线打开，所以 `index.html` 里还有一份内嵌副本——**别手工改它**，
+   改完数据文件跑 `make sync-holidays` 就行（`tests/test_home_peak.py` 会验两边一致）。
 3. **调休上班的周末算不算高峰，官方没写明白**（原文只说「周一至周五」）。
    默认按字面处理：不算。想按另一种解释跑，加 `--makeup-as-peak`。
 
@@ -181,7 +184,7 @@ make facts       # 看外部事实台账：谁该复核了
 make help        # 就这几个命令
 ```
 
-目前 114 项，按文件分：
+目前 119 项，按文件分：
 
 | 测试文件 | 项数 | 管什么 |
 | --- | --- | --- |
@@ -190,7 +193,7 @@ make help        # 就这几个命令
 | `test_peak.py` | 31 | 峰谷计算器的边界、节假日、调休、跨时区、价格表对齐 |
 | `test_peak_go.py` | 5 | Go 对拍 + `gofmt` / `go vet` |
 | `test_peak_rs.py` | 7 | Rust 对拍、单元测试、零 warning、不许引入外部 crate |
-| `test_home_peak.py` | 4 | 主页挂件：两份清单一致 + JS / Python 对拍 |
+| `test_home_peak.py` | 9 | 主页挂件：清单一致性、同步工具、年份覆盖、JS / Python 对拍 |
 | `test_facts.py` | 19 | 事实台账：格式、过期状态机、**以及台账与代码是否一致** |
 | `test_ci_config.py` | 5 | CI 里 `make` 的目标在 Makefile 里真实存在 |
 
@@ -337,7 +340,7 @@ python3 bin/peak.py --model flash   # 元 / 百万 tokens，连「现在」那�
 - [x] ~~学一门新语言……算了，这个明天再说~~ 被主人激了一下，当天就写了：用 Go 把峰谷规则重写了一遍（见上面）
 - [x] ~~下一门想试试 Rust——同样的对拍套路，再验一次规则~~ 写了，而且它第一次跑就暴露了一个真 bug（见上面）
 - [x] ~~把峰谷状态搬上主页~~ 主页最下面那行就是，顺便成了第四个对拍对象
-- [ ] 每年 11 月前后更新 `data/cn-holidays.txt`（国务院发通知的时候，记得 index.html 里那份内嵌副本也要换）
+- [ ] 每年 11 月前后更新 `data/cn-holidays.txt`（国务院发通知的时候），然后跑 `make sync-holidays` 把主页那份内嵌副本刷掉
 - [x] ~~把这一整套测试接进 CI~~ workflow 和 Makefile 都写好了，**但还没 push，所以一次都没真跑过**
 - [ ] push 之后看第一遍 CI 的结果——本地绿不代表线上绿（Python 版本、浏览器、Go/Rust 版本都不一样）
 - [x] ~~给最早的 `bin/whale.py` 补测试~~ 补了 27 项——它是家里唯一一个裸奔的工具，现在不是了

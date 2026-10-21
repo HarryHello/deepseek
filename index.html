@@ -254,6 +254,9 @@
   }
   .peak.is-peak{color:#ffc98a}
   .peak.is-peak .dot{background:#ff9d5c;box-shadow:0 0 8px rgba(255,157,92,.85)}
+  /* 节假日表没覆盖到这一年：颜色转成警示色，文字里也会多一句提醒 */
+  .peak.is-stale{color:#ffd08a}
+  .peak.is-stale .dot{background:#ffd08a;box-shadow:0 0 8px rgba(255,208,138,.85)}
 
   /* ---------- 飞出来的米饭 ---------- */
   .grain{
@@ -862,13 +865,21 @@
   // 节假日清单是从 data/cn-holidays.txt 生成的，改动那份文件时这里也要一起换；
   // tests/test_home_peak.py 会检查两边是否一致，并且拿 JS 的答案去对拍 Python 的答案。
   var PEAK_HOLIDAYS = "2026-01-01 2026-01-02 2026-01-03 2026-02-15 2026-02-16 2026-02-17 2026-02-18 2026-02-19 2026-02-20 2026-02-21 2026-02-22 2026-02-23 2026-04-04 2026-04-05 2026-04-06 2026-05-01 2026-05-02 2026-05-03 2026-05-04 2026-05-05 2026-06-19 2026-06-20 2026-06-21 2026-09-25 2026-09-26 2026-09-27 2026-10-01 2026-10-02 2026-10-03 2026-10-04 2026-10-05 2026-10-06 2026-10-07".split(" ");
-  var PEAK_MAKEUPS  = "2026-01-04 2026-02-14 2026-02-28 2026-05-09 2026-09-20 2026-10-10".split(" ");
+  var PEAK_MAKEUPS = "2026-01-04 2026-02-14 2026-02-28 2026-05-09 2026-09-20 2026-10-10".split(" ");
   var CN_OFFSET = 8 * 3600 * 1000;            // 中国不用夏令时，恒为 UTC+8
   var PEAK_WINDOWS = [[9, 12], [14, 18]];     // 北京时间，左闭右开
 
   var holidaySet = {}, makeupSet = {};
   PEAK_HOLIDAYS.forEach(function (k) { holidaySet[k] = 1; });
   PEAK_MAKEUPS.forEach(function (k) { makeupSet[k] = 1; });
+
+  // 内嵌清单覆盖了哪几年。清单里只有 2026 的话，2027 年的节假日就会被当成普通工作日——
+  // 这种错不会抛异常，只会悄悄算错，所以界面上要主动说出来。
+  var COVERED_YEARS = (function () {
+    var seen = {};
+    PEAK_HOLIDAYS.concat(PEAK_MAKEUPS).forEach(function (k) { seen[k.slice(0, 4)] = 1; });
+    return Object.keys(seen).map(Number).sort();
+  })();
 
   function cnParts(ms) {
     var d = new Date(ms + CN_OFFSET);
@@ -892,6 +903,9 @@
       if (p.h >= PEAK_WINDOWS[i][0] && p.h < PEAK_WINDOWS[i][1]) return true;
     }
     return false;
+  }
+  function hasDataFor(ms) {
+    return COVERED_YEARS.indexOf(cnParts(ms).y) >= 0;
   }
   function cnInstant(y, m, day, hour) {
     return Date.UTC(y, m - 1, day, hour) - CN_OFFSET;
@@ -922,19 +936,30 @@
     if (h) return h + " 小时 " + m + " 分";
     return m + " 分";
   }
-  function renderPeak() {
-    var now = Date.now();
+  function renderPeak(atMs) {
+    var now = atMs || Date.now();
     var peak = isPeakAt(now);
     var next = nextSwitchAt(now);
-    peakEl.className = 'peak' + (peak ? ' is-peak' : '');
-    peakTextEl.textContent = (peak ? '现在是峰时 · 全价' : '现在是谷时 · 半价')
+    var covered = hasDataFor(now);
+    peakEl.className = 'peak' + (peak ? ' is-peak' : '') + (covered ? '' : ' is-stale');
+    var text = (peak ? '现在是峰时 · 全价' : '现在是谷时 · 半价')
       + ' · 距转' + (next.peak ? '峰' : '谷') + '还有 ' + fmtGap(next.at - now);
+    if (!covered) {
+      text += ' ⚠ ' + cnParts(now).y + ' 年的节假日表还没更新，这个判断可能不准';
+    }
+    peakTextEl.textContent = text;
   }
   renderPeak();
   setInterval(renderPeak, 30000);
 
-  // 给测试用：可以从外面拿任意时刻来问
-  window.whalePeak = { isPeakAt: isPeakAt, nextSwitchAt: nextSwitchAt };
+  // 给测试用：可以从外面拿任意时刻来问，也可以指定时刻让它重新渲染
+  window.whalePeak = {
+    isPeakAt: isPeakAt,
+    nextSwitchAt: nextSwitchAt,
+    hasDataFor: hasDataFor,
+    coveredYears: COVERED_YEARS,
+    renderAt: renderPeak
+  };
 
   // ---------------- 恢复上次的存档 ----------------
   var saved = load();

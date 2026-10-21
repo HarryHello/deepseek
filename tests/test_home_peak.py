@@ -163,5 +163,99 @@ class TestJsMatchesPython(unittest.TestCase):
         self.assertIn("还有", m.group(2))
 
 
+def run_probe(script: str) -> dict:
+    """在无头浏览器里跑一段脚本，脚本往 out 里塞东西，这里拿回 JSON。"""
+    chrome = find_chrome()
+    if chrome is None:
+        raise unittest.SkipTest("没找到浏览器，跳过 JS 探针")
+    page = HTML.read_text(encoding="utf-8")
+    probe = (
+        "<script>\n(function(){\nvar out = {};\n" + script +
+        "\nvar pre = document.createElement('pre'); pre.id = 'PROBE';"
+        "pre.textContent = JSON.stringify(out); document.body.appendChild(pre);\n})();\n</script>"
+    )
+    with tempfile.TemporaryDirectory(prefix="homepeak-") as tmp:
+        page_file = pathlib.Path(tmp) / "page.html"
+        page_file.write_text(page.replace("</body>", probe + "</body>"), encoding="utf-8")
+        got = subprocess.run(
+            [chrome, "--headless=new", "--disable-gpu", "--virtual-time-budget=4000",
+             "--window-size=900,1000", "--dump-dom", page_file.as_uri()],
+            capture_output=True, text=True, timeout=180,
+        )
+    m = re.search(r'<pre id="PROBE">(.*?)</pre>', got.stdout, re.S)
+    if not m:
+        raise AssertionError(f"没拿到探针结果\n{got.stdout[-2000:]}\n{got.stderr[-1000:]}")
+    body = (m.group(1).replace("&gt;", ">").replace("&lt;", "<")
+            .replace("&quot;", '"').replace("&amp;", "&"))
+    return json.loads(body)
+
+
+def covered_years_from_data() -> list[str]:
+    holidays, makeups = data_file_lists()
+    return sorted({day[:4] for day in holidays + makeups})
+
+
+class TestSyncTool(unittest.TestCase):
+    """同步工具：以后每年只改数据文件，跑一条命令把内嵌副本刷掉。"""
+
+    def run_sync(self, *args: str) -> subprocess.CompletedProcess:
+        return subprocess.run(
+            [sys.executable, str(ROOT / "bin" / "sync_holidays.py"), *args],
+            capture_output=True, text=True, timeout=60,
+        )
+
+    def test_repository_is_in_sync(self):
+        got = self.run_sync("--check")
+        self.assertEqual(got.returncode, 0, got.stdout + got.stderr)
+
+    def test_detects_drift(self):
+        broken = HTML.read_text(encoding="utf-8").replace("2026-10-07", "2026-10-08", 1)
+        with tempfile.TemporaryDirectory(prefix="syncdrift-") as tmp:
+            path = pathlib.Path(tmp) / "broken.html"
+            path.write_text(broken, encoding="utf-8")
+            got = self.run_sync("--check", "--html", str(path))
+        self.assertEqual(got.returncode, 1, got.stdout)
+        self.assertIn("不一致", got.stdout)
+
+    def test_rewrite_is_idempotent(self):
+        sys.path.insert(0, str(ROOT / "bin"))
+        import sync_holidays
+
+        holidays, makeups = sync_holidays.read_calendar()
+        text = HTML.read_text(encoding="utf-8")
+        once = sync_holidays.build(text, holidays, makeups)
+        twice = sync_holidays.build(once, holidays, makeups)
+        self.assertEqual(once, twice, "跑两遍结果应该一样")
+        self.assertEqual(sync_holidays.check(once, holidays, makeups), [])
+
+
+class TestYearCoverage(unittest.TestCase):
+    """节假日表没覆盖的年份，挂件要自己说出来——不然它会悄悄算错。"""
+
+    def test_covered_years_match_data_file(self):
+        got = run_probe("out.years = window.whalePeak.coveredYears;")
+        self.assertEqual([str(y) for y in got["years"]], covered_years_from_data())
+
+    def test_warns_only_on_uncovered_years(self):
+        first = int(covered_years_from_data()[0])
+        future = first + 5
+        got = run_probe(f"""
+out.hasCovered = window.whalePeak.hasDataFor(Date.parse('{first}-10-08T10:00:00+08:00'));
+out.hasFuture = window.whalePeak.hasDataFor(Date.parse('{future}-01-05T10:00:00+08:00'));
+window.whalePeak.renderAt(Date.parse('{first}-10-08T10:00:00+08:00'));
+out.textCovered = document.getElementById('peak-text').textContent;
+out.classCovered = document.getElementById('peak').className;
+window.whalePeak.renderAt(Date.parse('{future}-01-05T10:00:00+08:00'));
+out.textFuture = document.getElementById('peak-text').textContent;
+out.classFuture = document.getElementById('peak').className;
+""")
+        self.assertTrue(got["hasCovered"])
+        self.assertFalse(got["hasFuture"])
+        self.assertNotIn("还没更新", got["textCovered"])
+        self.assertNotIn("is-stale", got["classCovered"])
+        self.assertIn(f"{future} 年的节假日表还没更新", got["textFuture"])
+        self.assertIn("is-stale", got["classFuture"])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
