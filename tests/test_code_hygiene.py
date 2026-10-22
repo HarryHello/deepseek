@@ -1,0 +1,128 @@
+#!/usr/bin/env python3
+"""代码卫生检查：那些"不算 bug、但迟早咬人"的东西。
+
+这是 2026-10-22 做技术债盘点时固化下来的。当时扫出 3 处未使用的 import、
+Makefile 漏了两个测试文件、还有一处写死的过期日期——都是小毛病，
+但没人盯着就会一直长。所以把扫描本身变成测试。
+
+几条都很快（不碰 go / rustc / 浏览器），所以跟着 make test 一起跑。
+
+跑法（在仓库根目录）:
+    python3 -m unittest discover -s tests -v
+"""
+
+from __future__ import annotations
+
+import ast
+import pathlib
+import re
+import unittest
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+BIN = ROOT / "bin"
+TESTS = ROOT / "tests"
+README = ROOT / "README.md"
+MAKEFILE = ROOT / "Makefile"
+
+# 这些测试要外部工具链（go / rustc / 浏览器），不归 test-py 管
+NEEDS_EXTERNAL = {"test_peak_go", "test_peak_rs", "test_home_peak"}
+
+
+def unused_imports(path: pathlib.Path) -> list[tuple[str, int]]:
+    """用 AST 找出导入了却没用到的名字。"""
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    imported: list[tuple[str, int]] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                imported.append((alias.asname or alias.name.split(".")[0], node.lineno))
+        elif isinstance(node, ast.ImportFrom):
+            for alias in node.names:
+                imported.append((alias.asname or alias.name, node.lineno))
+
+    used = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)}
+    used |= {n.attr for n in ast.walk(tree) if isinstance(n, ast.Attribute)}
+    used |= {n.value.id for n in ast.walk(tree)
+             if isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name)}
+
+    return [(name, line) for name, line in imported
+            if name not in ("annotations", "*") and name not in used]
+
+
+def python_files(folder: pathlib.Path) -> list[pathlib.Path]:
+    return sorted(p for p in folder.glob("*.py") if "__pycache__" not in str(p))
+
+
+class TestImports(unittest.TestCase):
+    def test_no_unused_imports_in_bin(self):
+        problems = []
+        for path in python_files(BIN):
+            problems += [f"{path.relative_to(ROOT)}:{line} {name}"
+                         for name, line in unused_imports(path)]
+        self.assertEqual(problems, [], "这些 import 没用上：\n  " + "\n  ".join(problems))
+
+    def test_no_unused_imports_in_tests(self):
+        problems = []
+        for path in python_files(TESTS):
+            problems += [f"{path.relative_to(ROOT)}:{line} {name}"
+                         for name, line in unused_imports(path)]
+        self.assertEqual(problems, [], "这些 import 没用上：\n  " + "\n  ".join(problems))
+
+
+class TestCompiles(unittest.TestCase):
+    def test_every_python_file_compiles(self):
+        for path in python_files(BIN) + python_files(TESTS):
+            with self.subTest(file=path.name):
+                compile(path.read_text(encoding="utf-8"), str(path), "exec")
+
+
+class TestCoverage(unittest.TestCase):
+    def test_every_tool_is_mentioned_in_some_test(self):
+        """bin/ 下每个工具，都该至少被一个测试文件提到。"""
+        test_text = "\n".join(p.read_text(encoding="utf-8") for p in python_files(TESTS))
+        naked = [p.name for p in python_files(BIN) if p.stem not in test_text]
+        self.assertEqual(naked, [], f"这些工具没有任何测试提到：{naked}")
+
+    def test_make_test_py_covers_all_toolchain_free_tests(self):
+        """`make test-py` 说好了跑不需要外部工具链的全部测试，那就一个都别漏。"""
+        listed = set(re.findall(r"tests\.(\w+)", MAKEFILE.read_text(encoding="utf-8")))
+        expected = {p.stem for p in python_files(TESTS)
+                    if p.stem.startswith("test_") and p.stem not in NEEDS_EXTERNAL}
+        self.assertEqual(sorted(listed & expected), sorted(expected),
+                         f"test-py 漏了：{sorted(expected - listed)}")
+        self.assertEqual(listed & NEEDS_EXTERNAL, set(),
+                         f"test-py 不该包含需要外部工具链的：{sorted(listed & NEEDS_EXTERNAL)}")
+
+
+class TestDocs(unittest.TestCase):
+    def test_readme_relative_links_exist(self):
+        text = README.read_text(encoding="utf-8")
+        missing = []
+        for m in re.finditer(r"\]\((?!https?:)([^)#]+)", text):
+            target = m.group(1).strip()
+            if target and not (ROOT / target).exists():
+                missing.append(target)
+        self.assertEqual(missing, [], f"README 里这些链接指向不存在的文件：{missing}")
+
+    def test_no_stale_hardcoded_check_date_in_tool_docstrings(self):
+        """核对日期归 data/facts.json 管，工具里别再写死——写死了就一定会过期。"""
+        offenders = []
+        for path in python_files(BIN):
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+            doc = ast.get_docstring(tree) or ""
+            if re.search(r"20\d\d-\d\d-\d\d\s*抓取", doc):
+                offenders.append(path.name)
+        self.assertEqual(offenders, [],
+                         f"这些文件的文档里写死了抓取日期，改成指向 data/facts.json：{offenders}")
+
+
+class TestGitignore(unittest.TestCase):
+    def test_build_artifacts_are_ignored(self):
+        text = (ROOT / ".gitignore").read_text(encoding="utf-8")
+        for pattern in ("__pycache__", "bin/peakgo/peakgo", "bin/peakrs/peakrs"):
+            with self.subTest(pattern=pattern):
+                self.assertIn(pattern, text)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

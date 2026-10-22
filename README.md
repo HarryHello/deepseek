@@ -36,6 +36,7 @@
 | `tests/test_home_peak.py` | 主页峰谷小挂件：节假日清单一致性 + JS / Python 对拍（4 项） |
 | `tests/test_ci_config.py` | CI 与 Makefile 的一致性（5 项） |
 | `tests/test_facts.py` | 事实台账（19 项） |
+| `tests/test_code_hygiene.py` | 代码卫生检查（8 项） |
 | `tests/peak_cases.py` | 对拍共用的时间点清单与比较逻辑 |
 | `Makefile` | `make test` / `make lint` / `make peak`，本地和 CI 跑同一条命令 |
 | `.github/workflows/ci.yml` | GitHub Actions：工具链自检 → `make lint` → `make test` |
@@ -177,14 +178,14 @@ python3 bin/peak.py --json                    # 给脚本用
 
 ```bash
 make test        # 全部；Go / Rust / 浏览器不在的话那几项自动跳过
-make test-py     # 只跑纯 Python 那部分，秒出结果
+make test-py     # 只跑不需要外部工具链的那部分，1 秒出结果
 make lint        # gofmt / go vet / rustfmt
 make peak        # 顺便看一眼现在贵不贵
 make facts       # 看外部事实台账：谁该复核了
 make help        # 就这几个命令
 ```
 
-目前 119 项，按文件分：
+目前 127 项，按文件分：
 
 | 测试文件 | 项数 | 管什么 |
 | --- | --- | --- |
@@ -196,6 +197,16 @@ make help        # 就这几个命令
 | `test_home_peak.py` | 9 | 主页挂件：清单一致性、同步工具、年份覆盖、JS / Python 对拍 |
 | `test_facts.py` | 19 | 事实台账：格式、过期状态机、**以及台账与代码是否一致** |
 | `test_ci_config.py` | 5 | CI 里 `make` 的目标在 Makefile 里真实存在 |
+| `test_code_hygiene.py` | 8 | 代码卫生：未使用的 import、编译、测试覆盖、README 链接、写死的过期日期 |
+
+### 代码卫生
+
+`test_code_hygiene.py` 是 2026-10-22 做技术债盘点时固化下来的：当时扫出 3 处未使用的 import、
+`make test-py` 漏了两个测试文件、还有一处写死的过期核对日期。都是小毛病，
+但没人盯着就会一直长，所以把扫描本身变成了测试。
+
+它还有个巧妙的地方：**它抓到的第一个问题就是它自己**——刚写完的 `test_code_hygiene`
+不在 `make test-py` 名单里，当场就被这条规则报了出来。
 
 ## CI
 

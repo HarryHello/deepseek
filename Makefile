@@ -9,8 +9,9 @@ help:            ## 看看有哪些命令
 test:            ## 全部测试（Go / Rust / 浏览器不在的话会自动跳过）
 	python3 -m unittest discover -s tests -v
 
-test-py:         ## 只跑纯 Python 那部分，秒出结果
-	python3 -m unittest tests.test_peak tests.test_whale_cli tests.test_facts
+test-py:         ## 只跑不需要外部工具链的那部分（go / rustc / 浏览器都不碰）
+	python3 -m unittest tests.test_peak tests.test_whale tests.test_whale_cli \
+	  tests.test_facts tests.test_ci_config tests.test_code_hygiene
 
 lint:            ## 源码检查：gofmt / go vet / rustfmt
 	@cd bin/peakgo && files="$$(gofmt -l .)"; \

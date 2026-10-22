@@ -20,14 +20,14 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 FACTS_FILE = REPO / "data" / "facts.json"
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from peak import pad, width  # noqa: E402  跟峰谷工具共用中文对齐
+from peak import pad  # noqa: E402  跟峰谷工具共用中文对齐
 
 RESET = "\033[0m"
 GREEN = "\033[38;5;42m"
