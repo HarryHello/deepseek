@@ -257,5 +257,93 @@ out.classFuture = document.getElementById('peak').className;
         self.assertIn("is-stale", got["classFuture"])
 
 
+def measure_layout(chrome: str, w: int, h: int) -> dict:
+    """在一个 w×h 的 iframe 里打开主页，量它的布局。
+
+    为什么要 iframe：无头 Chrome 的窗口宽度有下限（实测夹到 500），
+    直接用 --window-size 造不出 375 宽的手机视口。
+    """
+    with tempfile.TemporaryDirectory(prefix="homepeak-") as tmp:
+        folder = pathlib.Path(tmp)
+        (folder / "page.html").write_text(HTML.read_text(encoding="utf-8"), encoding="utf-8")
+        wrapper = f"""<!DOCTYPE html><html><body style="margin:0;background:#000">
+<iframe id="f" src="page.html" width="{w}" height="{h}" style="border:0;display:block" scrolling="no"></iframe>
+<script>
+document.getElementById('f').addEventListener('load', function () {{
+  setTimeout(function () {{
+    var d = document.getElementById('f').contentDocument, win = d.defaultView;
+    function R(sel) {{
+      var e = d.querySelector(sel); if (!e) return null;
+      var r = e.getBoundingClientRect();
+      return {{t: Math.round(r.top), b: Math.round(r.bottom),
+               w: Math.round(r.width), h: Math.round(r.height)}};
+    }}
+    var out = {{ vw: win.innerWidth, vh: win.innerHeight,
+      docW: d.documentElement.scrollWidth, bodyH: d.body.scrollHeight,
+      overflowY: win.getComputedStyle(d.body).overflowY,
+      chara: R('#chara'), panel: R('.panel') }};
+    var pre = document.createElement('pre'); pre.id = 'PROBE';
+    pre.textContent = JSON.stringify(out); document.body.appendChild(pre);
+  }}, 800);
+}});
+</script></body></html>"""
+        page = folder / "wrapper.html"
+        page.write_text(wrapper, encoding="utf-8")
+        got = subprocess.run(
+            [chrome, "--headless=new", "--disable-gpu", "--hide-scrollbars",
+             "--allow-file-access-from-files",
+             f"--window-size={max(w, 520)},{max(h, 340)}",
+             "--virtual-time-budget=6000", "--dump-dom", page.as_uri()],
+            capture_output=True, text=True, timeout=180,
+        )
+    m = re.search(r'<pre id="PROBE">(.*?)</pre>', got.stdout, re.S)
+    if not m:
+        raise AssertionError(f"iframe 探针没结果（{w}x{h}）\n{got.stdout[-1500:]}\n{got.stderr[-800:]}")
+    return json.loads(m.group(1).replace("&quot;", '"').replace("&amp;", "&"))
+
+
+class TestResponsive(unittest.TestCase):
+    """手机 / 横屏 / 平板 / 桌面：不许内容被静默裁掉，也不许横向滚动。
+
+    body 原来是 overflow:hidden，比屏幕高的内容会被直接切掉——手机上一试就露馅。
+    这里量的是真实布局：横向不溢出、角色不被切、面板要是放不下就必须能滚。
+    """
+
+    VIEWPORTS = [
+        (320, 240, "极小视口"),   # 这一档一定放不下，用来验「放不下时能不能滚」
+        (320, 568, "小手机"),
+        (390, 844, "iPhone 14"),
+        (812, 375, "手机横屏"),
+        (768, 1024, "平板"),
+        (1440, 900, "桌面"),
+    ]
+
+    def test_layout_never_clips(self):
+        chrome = find_chrome()
+        if chrome is None:
+            self.skipTest("没找到浏览器")
+        for w, h, label in self.VIEWPORTS:
+            with self.subTest(device=f"{label} {w}x{h}"):
+                d = measure_layout(chrome, w, h)
+                vw, vh = d["vw"], d["vh"]
+                chara, panel = d["chara"], d["panel"]
+                self.assertIsNotNone(chara, "找不到角色")
+                self.assertGreater(chara["w"], 0)
+                self.assertGreater(chara["h"], 0)
+                self.assertLessEqual(d["docW"], vw + 1,
+                                     f"横向溢出了 {d['docW'] - vw}px（会多出一条横向滚动）")
+                self.assertGreaterEqual(chara["t"], -1,
+                                        f"角色顶部被切掉 {abs(chara['t'])}px")
+                # 注意：overflow:hidden 时 scrollHeight 照样报告被裁的内容，
+                # 所以"能不能滚"必须看 overflow-y 的计算值，不能只看高度。
+                scrollable = (d["bodyH"] > vh + 1
+                              and d["overflowY"] in ("auto", "scroll"))
+                self.assertTrue(panel["b"] <= vh + 1 or scrollable,
+                                f"面板底部在 {panel['b']}，视口只有 {vh}，"
+                                f"overflow-y={d['overflowY']}，而且滚不动")
+                self.assertLessEqual(chara["w"], vw + 1,
+                                     "角色比视口还宽")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

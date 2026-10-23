@@ -20,9 +20,17 @@
     font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
     background:linear-gradient(180deg,#071a33 0%,var(--deep) 35%,var(--deep2) 70%,#1d5b8f 100%);
     color:var(--foam);
-    display:flex;flex-direction:column;align-items:center;justify-content:center;
-    min-height:100%;overflow:hidden;position:relative;
+    /* 不用 justify-content:center：内容比屏幕高的时候，居中会把顶部顶到负坐标，
+       那部分溢出是滚不到的，角色脑袋就被切了。改成让 .stage 用 margin:auto 居中——
+       有空间就居中，没空间就从顶上排，配合 overflow-y:auto 才真的滚得到。 */
+    display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
+    min-height:100%;overflow-x:hidden;overflow-y:auto;position:relative;
   }
+
+  /* 装饰层装在这个固定在视口里的盒子里：
+     光柱故意做成了 120% 宽，不夹住的话会把 scrollWidth 撑大，
+     手机上就会多出一条横向滚动。 */
+  .scene{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
 
   /* ---------- 背景：光柱 + 气泡 ---------- */
   .rays{
@@ -47,7 +55,10 @@
   }
 
   /* ---------- 舞台 ---------- */
-  .stage{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center}
+  .stage{
+    position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;
+    margin:auto;   /* 有空间就在视口里居中，内容比屏幕高时自动变成从顶上排 */
+  }
 
   /* 身后的一圈柔光，免得藏青裙子融进海底 */
   .glow{
@@ -69,12 +80,29 @@
   }
 
   #chara{
-    display:block;height:min(62vh,520px);width:auto;overflow:visible;
+    /* 高度按视口收，但不能只看高度：窄屏上 520px 高的角色有 416px 宽，会顶出屏幕。
+       102.5vw 是「宽 82vw」换算成高度（viewBox 是 320:400，高 = 宽 / 0.8）。 */
+    display:block;height:min(62vh,520px,102.5vw);width:auto;overflow:visible;
     filter:drop-shadow(0 18px 30px rgba(0,0,0,.35));
   }
   @media (max-height:700px){
-    #chara{height:46vh}
+    #chara{height:min(46vh,102.5vw)}
     .glow{width:min(70vw,380px);height:min(70vw,380px)}
+  }
+  /* 横屏手机这种特别矮的视口：整体收一收，别让面板被裁掉。
+     真放不下的话 body 也能纵向滚动，反正不能静默切掉。 */
+  @media (max-height:560px){
+    #chara{height:min(30vh,220px,102.5vw)}
+    .glow{width:min(52vw,240px);height:min(52vw,240px)}
+    .panel{margin-top:-4px}
+    h1{font-size:18px}
+    h1 small{margin-top:2px;letter-spacing:.22em}
+    #line{margin-top:6px;min-height:1.3em}
+    .btns{margin-top:8px;gap:10px}
+    button{padding:7px 14px;font-size:13px}
+    kbd{font-size:10px;padding:1px 5px}
+    .counter{margin-top:8px}
+    .peak{margin-top:5px}
   }
 
   .fluke{
@@ -280,8 +308,10 @@
 </style>
 </head>
 <body>
-  <div class="rays"></div>
-  <div class="floor"></div>
+  <div class="scene">
+    <div class="rays"></div>
+    <div class="floor"></div>
+  </div>
 
   <div class="stage">
     <div class="glow"></div>
@@ -683,7 +713,8 @@
     } catch (e) { /* 存不了就算了，不打扰主人 */ }
   }
 
-  // 背景气泡
+  // 背景气泡（塞进装饰层里：left 最大到 100vw，再宽 20px 就会把页面撑宽）
+  var sceneEl = document.querySelector('.scene');
   for (var i = 0; i < 18; i++) {
     var b = document.createElement('div');
     b.className = 'bubble';
@@ -692,7 +723,7 @@
     b.style.left = Math.random() * 100 + 'vw';
     b.style.animationDuration = (9 + Math.random() * 11) + 's';
     b.style.animationDelay = (-Math.random() * 18) + 's';
-    document.body.appendChild(b);
+    (sceneEl || document.body).appendChild(b);
   }
 
   // ---------------- 换装 ----------------

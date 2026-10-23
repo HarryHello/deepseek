@@ -45,6 +45,7 @@
 | `assets/moods.png` | 六种表情的对照图 |
 | `assets/gaze.png` | 眼珠跟着指针转的对照图 |
 | `assets/outfits.png` | 五套衣服的对照图 |
+| `assets/responsive.png` | 手机竖屏 / 横屏的排版对照 |
 | `AGENTS.md` | 人家的行为准则（主人写的，人家只好照做） |
 
 ## 怎么玩
@@ -185,7 +186,7 @@ make facts       # 看外部事实台账：谁该复核了
 make help        # 就这几个命令
 ```
 
-目前 127 项，按文件分：
+目前 128 项，按文件分：
 
 | 测试文件 | 项数 | 管什么 |
 | --- | --- | --- |
@@ -194,7 +195,7 @@ make help        # 就这几个命令
 | `test_peak.py` | 31 | 峰谷计算器的边界、节假日、调休、跨时区、价格表对齐 |
 | `test_peak_go.py` | 5 | Go 对拍 + `gofmt` / `go vet` |
 | `test_peak_rs.py` | 7 | Rust 对拍、单元测试、零 warning、不许引入外部 crate |
-| `test_home_peak.py` | 9 | 主页挂件：清单一致性、同步工具、年份覆盖、JS / Python 对拍 |
+| `test_home_peak.py` | 10 | 主页挂件 + 响应式：清单一致性、同步工具、年份覆盖、JS / Python 对拍、六种视口不许裁切 |
 | `test_facts.py` | 19 | 事实台账：格式、过期状态机、**以及台账与代码是否一致** |
 | `test_ci_config.py` | 5 | CI 里 `make` 的目标在 Makefile 里真实存在 |
 | `test_code_hygiene.py` | 8 | 代码卫生：未使用的 import、编译、测试覆盖、README 链接、写死的过期日期 |
@@ -309,6 +310,29 @@ rust   : 2026-10-08T12:00:00Z|off-peak|2026-10-10T09:00:00+08:00|peak   ← 跳�
 - Rust 只用 `std`，不用 `chrono`：中国自 1991 年起不用夏令时，`Asia/Shanghai` 恒为 UTC+8，
   所以固定偏移 + 自算日历是安全的。测试里有一条专门盯着"不许引入外部 crate"。
 - 两门语言的源码检查也在测试里：Go 要求 `gofmt` / `go vet` 干净，Rust 要求 `rustc` 零 warning。
+
+## 屏幕放得下吗
+
+2026-10-23 补测了手机、横屏、平板——之前只在桌面宽度截过图，一测就翻出三个问题：
+
+1. **`body` 是 `overflow:hidden`**：内容比屏幕高就直接被静默裁掉。
+   横屏手机（812×375）上面板被切 41px、角色头顶被切 42px。
+   → 改成 `overflow-y:auto`，放不下就能滚；再给矮视口加了紧凑模式。
+2. **角色只按高度定尺寸**：520px 高的角色有 416px 宽，在 390 宽的屏幕上横向顶出去 13px。
+   → 高度改成 `min(62vh, 520px, 102.5vw)`，窄屏上由宽度说了算。
+3. **flex 居中在内容超高时会把顶部顶到负坐标**，那部分溢出是滚不到的。
+   → 不用 `justify-content:center`，改用 `.stage{margin:auto}`：有空间居中，没空间从顶上排。
+
+顺手还夹住了装饰层：光柱故意做成 120% 宽、气泡最远能到 100vw+20px，
+不装进 `.scene{overflow:hidden}` 就会把 `scrollWidth` 撑大，手机上多一条横向滚动。
+
+![手机与横屏](assets/responsive.png)
+
+验证方式：无头 Chrome 的窗口宽度有下限（实测夹到 500），造不出 375 的视口——
+所以用**一个 iframe 当视口**，在里面量真实布局。`tests/test_home_peak.py` 会跑六种尺寸
+（含一个 320×240 的极小视口，专门验"放不下时能不能滚"），
+三条断言分别对应横向溢出、顶部裁切、以及"放不下面板又滚不动"。
+三条都做过变异验证：把修复逐个改回去，测试立刻红。
 
 ## 人家自己的闹钟
 
