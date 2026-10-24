@@ -18,7 +18,6 @@ from __future__ import annotations
 import json
 import pathlib
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -28,30 +27,12 @@ from datetime import datetime
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 import peak_cases  # noqa: E402
+from browser_cases import find_chrome, run_script  # noqa: E402
 from peak_cases import make_timestamps  # noqa: E402
 
 ROOT = peak_cases.ROOT
 HTML = ROOT / "index.html"
 DATA = ROOT / "data" / "cn-holidays.txt"
-
-CHROME_CANDIDATES = (
-    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-    "/Applications/Chromium.app/Contents/MacOS/Chromium",
-    "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
-    "google-chrome",
-    "chromium",
-    "chromium-browser",
-)
-
-
-def find_chrome() -> str | None:
-    for candidate in CHROME_CANDIDATES:
-        if pathlib.Path(candidate).exists():
-            return candidate
-        found = shutil.which(candidate)
-        if found:
-            return found
-    return None
 
 
 def embedded_list(name: str) -> list[str]:
@@ -146,21 +127,18 @@ class TestJsMatchesPython(unittest.TestCase):
             self.fail(f"{len(bad)}/{len(rows_py)} 个时间点 JS 与 Python 不一致：\n{sample}")
 
     def test_widget_actually_renders(self):
-        """不只是算得对，还得真的写进了页面。"""
+        """不只是算得对，还得真的写进了页面。
+
+        这里走浏览器探针而不是正则扒 HTML——给元素加个属性就把正则搞挂过一次。
+        """
         chrome = find_chrome()
         if chrome is None:
             self.skipTest("没找到浏览器")
-        with tempfile.TemporaryDirectory(prefix="homepeak-") as tmp:
-            got = subprocess.run(
-                [chrome, "--headless=new", "--disable-gpu", "--virtual-time-budget=3000",
-                 "--window-size=900,1000", "--dump-dom", HTML.as_uri()],
-                capture_output=True, text=True, timeout=120,
-            )
-        m = re.search(r'<p class="peak([^"]*)" id="peak">.*?<span id="peak-text">([^<]*)</span>',
-                      got.stdout, re.S)
-        self.assertIsNotNone(m, "页面上没找到峰谷那一行")
-        self.assertIn("现在是", m.group(2))
-        self.assertIn("还有", m.group(2))
+        got = run_script(chrome, "out.text = document.getElementById('peak-text').textContent;"
+                                 "out.cls = document.getElementById('peak').className;")
+        self.assertIn("现在是", got["text"])
+        self.assertIn("还有", got["text"])
+        self.assertTrue(set(got["cls"].split()) >= {"peak"}, got["cls"])
 
 
 def run_probe(script: str) -> dict:

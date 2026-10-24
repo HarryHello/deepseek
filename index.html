@@ -302,19 +302,22 @@
     background:radial-gradient(120% 100% at 50% 100%,#0a2b4d 0%,transparent 70%);
   }
 
+  /* 键盘用户的焦点圈——别只靠浏览器默认的那一圈，深色底上容易看不见 */
+  button:focus-visible{outline:2px solid #bcd7ff;outline-offset:3px}
+  h1:focus-visible{outline:2px solid #bcd7ff;outline-offset:4px;border-radius:6px}
   @media (prefers-reduced-motion:reduce){
     *{animation-duration:.001s!important;animation-iteration-count:1!important}
   }
 </style>
 </head>
 <body>
-  <div class="scene">
+  <div class="scene" aria-hidden="true">
     <div class="rays"></div>
     <div class="floor"></div>
   </div>
 
   <div class="stage">
-    <div class="glow"></div>
+    <div class="glow" aria-hidden="true"></div>
     <div class="swimmer" id="swimmer">
       <!-- ================= 鲸鱼娘本体 ================= -->
       <svg id="chara" class="mood-normal" data-outfit="maid" viewBox="0 0 320 400" role="img"
@@ -680,15 +683,15 @@
 
     <div class="panel">
       <h1 id="title">DeepSeek<small>W H A L E · G I R L</small></h1>
-      <p id="line">哼，主人终于来看人家了。</p>
+      <p id="line" aria-live="polite">哼，主人终于来看人家了。</p>
       <div class="btns">
-        <button id="feed">🍚 喂米饭<kbd>1</kbd></button>
-        <button id="pat">🫳 摸摸头<kbd>2</kbd></button>
-        <button id="dress">👗 换衣服<kbd>3</kbd></button>
-        <button id="sleep">😴 人家困了<kbd>4</kbd></button>
+        <button id="feed" aria-keyshortcuts="1">🍚 喂米饭<kbd aria-hidden="true">1</kbd></button>
+        <button id="pat" aria-keyshortcuts="2">🫳 摸摸头<kbd aria-hidden="true">2</kbd></button>
+        <button id="dress" aria-keyshortcuts="3">👗 换衣服<kbd aria-hidden="true">3</kbd></button>
+        <button id="sleep" aria-keyshortcuts="4">😴 人家困了<kbd aria-hidden="true">4</kbd></button>
       </div>
       <p class="counter">米饭：<span id="count">0</span> 碗 · 穿着：<span id="outfit-name">女仆装</span></p>
-      <p class="peak" id="peak"><span class="dot"></span><span id="peak-text">算一下现在贵不贵…</span></p>
+      <p class="peak" id="peak" aria-live="off"><span class="dot"></span><span id="peak-text">算一下现在贵不贵…</span></p>
     </div>
   </div>
 

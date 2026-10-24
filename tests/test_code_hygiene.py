@@ -25,7 +25,7 @@ README = ROOT / "README.md"
 MAKEFILE = ROOT / "Makefile"
 
 # 这些测试要外部工具链（go / rustc / 浏览器），不归 test-py 管
-NEEDS_EXTERNAL = {"test_peak_go", "test_peak_rs", "test_home_peak"}
+NEEDS_EXTERNAL = {"test_peak_go", "test_peak_rs", "test_home_peak", "test_a11y"}
 
 
 def unused_imports(path: pathlib.Path) -> list[tuple[str, int]]:

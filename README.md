@@ -38,6 +38,8 @@
 | `tests/test_facts.py` | 事实台账（19 项） |
 | `tests/test_code_hygiene.py` | 代码卫生检查（8 项） |
 | `tests/peak_cases.py` | 对拍共用的时间点清单与比较逻辑 |
+| `tests/browser_cases.py` | 浏览器测试的公共小工具（找 Chrome、跑探针） |
+| `tests/test_a11y.py` | 无障碍检查（10 项） |
 | `Makefile` | `make test` / `make lint` / `make peak`，本地和 CI 跑同一条命令 |
 | `.github/workflows/ci.yml` | GitHub Actions：工具链自检 → `make lint` → `make test` |
 | `assets/character.jpg` | 主人给的设定图（三视图） |
@@ -186,7 +188,7 @@ make facts       # 看外部事实台账：谁该复核了
 make help        # 就这几个命令
 ```
 
-目前 128 项，按文件分：
+目前 138 项，按文件分：
 
 | 测试文件 | 项数 | 管什么 |
 | --- | --- | --- |
@@ -199,6 +201,7 @@ make help        # 就这几个命令
 | `test_facts.py` | 19 | 事实台账：格式、过期状态机、**以及台账与代码是否一致** |
 | `test_ci_config.py` | 5 | CI 里 `make` 的目标在 Makefile 里真实存在 |
 | `test_code_hygiene.py` | 8 | 代码卫生：未使用的 import、编译、测试覆盖、README 链接、写死的过期日期 |
+| `test_a11y.py` | 10 | 无障碍：可读名称、快捷键声明、live region、装饰层、焦点圈、Tab 顺序 |
 
 ### 代码卫生
 
@@ -225,8 +228,9 @@ Go 和 Rust 是给对拍用的：**跑不起来不算失败，但那就等于少
 
 有两件事老实说：
 
-- **这份 CI 到现在一次都没真跑过。** 本地仓库比 `origin/main` 领先 15 个提交
-  （远程还停在 `first commit`），没人 push 过，GitHub 那边自然什么都不知道。
+- **这份 CI 到现在一次都没真跑过。** 本地仓库一次都没 push 过
+  （`git rev-list --count origin/main..HEAD` 看差多少个提交，远程还停在 `first commit`），
+  GitHub 那边自然什么都不知道。数字别写死在文档里——写死的东西一定会过期。
 - 本机没有 YAML 解析器，人家是用 Ruby 自带的 psych 验的语法：
   `ruby -ryaml -e 'YAML.load_file(".github/workflows/ci.yml")'`。
   另外 `tests/test_ci_config.py` 会盯着 CI 里 `make` 的每个目标在 Makefile 里真实存在——
@@ -333,6 +337,22 @@ rust   : 2026-10-08T12:00:00Z|off-peak|2026-10-10T09:00:00+08:00|peak   ← 跳�
 （含一个 320×240 的极小视口，专门验"放不下时能不能滚"），
 三条断言分别对应横向溢出、顶部裁切、以及"放不下面板又滚不动"。
 三条都做过变异验证：把修复逐个改回去，测试立刻红。
+
+## 读屏和键盘用户
+
+2026-10-24 补的一轮无障碍检查，之前完全没管过这个维度。量出来四个问题：
+
+1. **按钮的可读名称被污染**：`<kbd>` 里的数字被拼进去，读屏会念成「喂米饭一」。
+   现在快捷键用 `aria-keyshortcuts` 标出来，`<kbd>` 加 `aria-hidden="true"` 当纯装饰。
+2. **`#line` 不是 live region**：点按钮后台词变了，读屏不知道。改成 `aria-live="polite"`。
+3. **峰谷那行故意不是 live region**（`aria-live="off"`）：它每 30 秒刷新倒计时，
+   做成 polite 会一直打断读屏。信息本来就在文字里，读到就有。
+4. **装饰层没 `aria-hidden`**：光柱、柔光、气泡会往无障碍树里塞一堆空盒子。补上了。
+
+另外加了自定义 `:focus-visible` 焦点圈——深色底上只靠浏览器默认那一圈不够明显。
+
+`tests/test_a11y.py` 一半读 HTML 查属性、一半在浏览器里量真实可读名称和 Tab 顺序；
+找不到浏览器就只跑前一半。
 
 ## 人家自己的闹钟
 
