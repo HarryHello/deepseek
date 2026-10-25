@@ -11,7 +11,8 @@ test:            ## 全部测试（Go / Rust / 浏览器不在的话会自动跳
 
 test-py:         ## 只跑不需要外部工具链的那部分（go / rustc / 浏览器都不碰）
 	python3 -m unittest tests.test_peak tests.test_whale tests.test_whale_cli \
-	  tests.test_facts tests.test_ci_config tests.test_code_hygiene
+	  tests.test_facts tests.test_ci_config tests.test_code_hygiene \
+	  tests.test_readme_claims
 
 lint:            ## 源码检查：gofmt / go vet / rustfmt
 	@cd bin/peakgo && files="$$(gofmt -l .)"; \

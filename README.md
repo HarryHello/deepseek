@@ -33,7 +33,8 @@
 | `tests/test_peak.py` | 峰谷计算器的测试（31 项） |
 | `tests/test_peak_go.py` | Go / Python 对拍（5 项，没装 go 就跳过） |
 | `tests/test_peak_rs.py` | Rust / Python 对拍（6 项，含 Rust 自带单元测试，没装 rustc 就跳过） |
-| `tests/test_home_peak.py` | 主页峰谷小挂件：节假日清单一致性 + JS / Python 对拍（4 项） |
+| `tests/test_home_peak.py` | 主页峰谷小挂件 + 响应式：清单一致性、同步工具、年份覆盖、JS / Python 对拍、六种视口（10 项） |
+| `tests/test_readme_claims.py` | README 里每个数字的验证（10 项） |
 | `tests/test_ci_config.py` | CI 与 Makefile 的一致性（5 项） |
 | `tests/test_facts.py` | 事实台账（19 项） |
 | `tests/test_code_hygiene.py` | 代码卫生检查（8 项） |
@@ -188,7 +189,7 @@ make facts       # 看外部事实台账：谁该复核了
 make help        # 就这几个命令
 ```
 
-目前 138 项，按文件分：
+目前 148 项，按文件分：
 
 | 测试文件 | 项数 | 管什么 |
 | --- | --- | --- |
@@ -201,6 +202,7 @@ make help        # 就这几个命令
 | `test_facts.py` | 19 | 事实台账：格式、过期状态机、**以及台账与代码是否一致** |
 | `test_ci_config.py` | 5 | CI 里 `make` 的目标在 Makefile 里真实存在 |
 | `test_code_hygiene.py` | 8 | 代码卫生：未使用的 import、编译、测试覆盖、README 链接、写死的过期日期 |
+| `test_readme_claims.py` | 10 | README 里的数字必须是真的：测试项数、表情数、衣服数、对拍点数、尺寸数 |
 | `test_a11y.py` | 10 | 无障碍：可读名称、快捷键声明、live region、装饰层、焦点圈、Tab 顺序 |
 
 ### 代码卫生
@@ -211,6 +213,14 @@ make help        # 就这几个命令
 
 它还有个巧妙的地方：**它抓到的第一个问题就是它自己**——刚写完的 `test_code_hygiene`
 不在 `make test-py` 名单里，当场就被这条规则报了出来。
+
+`test_readme_claims.py` 是 2026-10-25 补的另一半：**README 里的每个数字都要跟现实对一遍**
+（每个测试文件几项、总数、几种表情、几套衣服、对拍用了多少个时间点、响应式测了几种尺寸、
+有没有偷偷写死提交数或抓取日期）。同一天加了它，第一次跑就抓到三处：
+文件清单里 `test_home_peak` 还写着 4 项（实际 10）、《目前 N 项》的 N 过期、
+还有它自己没被登记。
+
+写死在文档里的数字一定会过期——现在有测试盯着它们了。
 
 ## CI
 
