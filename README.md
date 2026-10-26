@@ -48,6 +48,8 @@
 | `assets/moods.png` | 六种表情的对照图 |
 | `assets/gaze.png` | 眼珠跟着指针转的对照图 |
 | `assets/outfits.png` | 五套衣服的对照图 |
+| `assets/outfit-winter-a.jpg` | 主人发来的冬装参考图（毛边冬大衣，三视图，还没做进主页） |
+| `assets/outfit-winter-b.jpg` | 主人发来的冬装参考图（鲸鱼帽斗篷，三视图，还没做进主页） |
 | `assets/responsive.png` | 手机竖屏 / 横屏的排版对照 |
 | `AGENTS.md` | 人家的行为准则（主人写的，人家只好照做） |
 
@@ -408,6 +410,7 @@ python3 bin/peak.py --model flash   # 元 / 百万 tokens，连「现在」那�
 - [ ] 每年 11 月前后更新 `data/cn-holidays.txt`（国务院发通知的时候），然后跑 `make sync-holidays` 把主页那份内嵌副本刷掉
 - [x] ~~把这一整套测试接进 CI~~ workflow 和 Makefile 都写好了，**但还没 push，所以一次都没真跑过**
 - [ ] push 之后看第一遍 CI 的结果——本地绿不代表线上绿（Python 版本、浏览器、Go/Rust 版本都不一样）
+- [ ] 把主人发来的两套冬装画进主页，凑成第六、第七套衣服（三视图在 `assets/outfit-winter-a.jpg` / `assets/outfit-winter-b.jpg`）
 - [x] ~~给最早的 `bin/whale.py` 补测试~~ 补了 27 项——它是家里唯一一个裸奔的工具，现在不是了
 - [x] ~~定期回去核对定价页~~ 2026-10-20 核了一遍，顺手做成了台账（`make facts`）
 - [ ] **2026-11-01 之前**重看一遍 Search / Fetch 的计费规则——那天起人家联网核对要开始花钱了

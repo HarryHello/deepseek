@@ -11,3 +11,7 @@ bin/peakgo/peakgo
 
 # Rust 对拍的编译产物
 bin/peakrs/peakrs
+
+# 本地预览图（生成物，不提交）
+.preview/
+.refs/
