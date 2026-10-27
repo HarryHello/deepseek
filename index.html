@@ -227,12 +227,18 @@
   }
 
   /* ---------- 换装切换（和表情互不干扰） ---------- */
-  #chara .outfit{display:none}
+  #chara .outfit,
+  #chara .overlay-winter,
+  #chara .overlay-hood{display:none}
   #chara[data-outfit="maid"]     .outfit-maid,
   #chara[data-outfit="pajama"]   .outfit-pajama,
   #chara[data-outfit="cloak"]    .outfit-cloak,
   #chara[data-outfit="raincoat"] .outfit-raincoat,
-  #chara[data-outfit="sailor"]   .outfit-sailor{display:block}
+  #chara[data-outfit="sailor"]   .outfit-sailor,
+  #chara[data-outfit="winter"]   .outfit-winter,
+  #chara[data-outfit="winter"]   .overlay-winter,
+  #chara[data-outfit="hood"]     .outfit-hood,
+  #chara[data-outfit="hood"]     .overlay-hood{display:block}
 
   /* 雨衣专属：下雨 */
   #chara .drizzle .drop{opacity:0}
@@ -321,7 +327,7 @@
     <div class="swimmer" id="swimmer">
       <!-- ================= 鲸鱼娘本体 ================= -->
       <svg id="chara" class="mood-normal" data-outfit="maid" viewBox="0 0 320 400" role="img"
-           aria-label="一只蓝发、长着鲸鱼鳍耳和尾巴的鲸鱼娘，可以换女仆装、睡衣、冬装斗篷、雨衣和水手服">
+           aria-label="一只蓝发、长着鲸鱼鳍耳和尾巴的鲸鱼娘，可以换女仆装、睡衣、冬装斗篷、雨衣、水手服、毛边冬大衣和鲸鱼帽冬装">
         <defs>
           <linearGradient id="hairGrad" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stop-color="#3b52b8"/>
@@ -351,6 +357,14 @@
           <linearGradient id="rainGrad" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stop-color="#ffd85e"/>
             <stop offset="100%" stop-color="#e8a92e"/>
+          </linearGradient>
+          <linearGradient id="winterGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#26305f"/>
+            <stop offset="100%" stop-color="#111834"/>
+          </linearGradient>
+          <linearGradient id="hoodGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#3c50b0"/>
+            <stop offset="100%" stop-color="#1a2468"/>
           </linearGradient>
           <radialGradient id="eyeGrad" cx="50%" cy="35%">
             <stop offset="0%" stop-color="#9dc0ff"/>
@@ -515,6 +529,107 @@
             <path d="M160 254 L 151 274 L 160 269 L 169 274 Z" fill="#d9534f"/>
           </g>
 
+          <!-- ===== 换装 ⑥ 毛边冬大衣（主人 2026-10 发来的参考图） ===== -->
+          <g class="outfit outfit-winter">
+            <!-- 大衣主体 -->
+            <path d="M124 236 C 124 226 140 220 160 220 C 180 220 196 226 196 236
+                     L 222 348 C 200 358 180 362 160 362 C 140 362 120 358 98 348 Z"
+                  fill="url(#winterGrad)"/>
+            <!-- 前襟白毛边 -->
+            <path d="M160 232 L 160 356" stroke="#f7f2e6" stroke-width="9" opacity=".95"/>
+            <path d="M160 232 L 160 356" stroke="#e3d9c6" stroke-width="2" opacity=".5"/>
+            <!-- 下摆白毛边 -->
+            <g fill="#f7f2e6" stroke="#e3d9c6" stroke-width="1.2">
+              <circle cx="102" cy="350" r="8"/><circle cx="118" cy="355" r="9"/>
+              <circle cx="136" cy="358" r="9"/><circle cx="154" cy="359" r="9"/>
+              <circle cx="172" cy="359" r="9"/><circle cx="190" cy="357" r="9"/>
+              <circle cx="206" cy="352" r="8"/><circle cx="218" cy="344" r="7"/>
+            </g>
+            <!-- 领口白毛 -->
+            <g fill="#f7f2e6" stroke="#e3d9c6" stroke-width="1.2">
+              <circle cx="126" cy="232" r="10"/><circle cx="142" cy="227" r="11"/>
+              <circle cx="160" cy="225" r="11"/><circle cx="178" cy="227" r="11"/>
+              <circle cx="194" cy="232" r="10"/>
+            </g>
+            <!-- 袖口白毛 + 手 -->
+            <circle cx="110" cy="298" r="14" fill="#f7f2e6" stroke="#e3d9c6" stroke-width="1.4"/>
+            <circle cx="210" cy="298" r="14" fill="#f7f2e6" stroke="#e3d9c6" stroke-width="1.4"/>
+            <circle cx="110" cy="305" r="9" fill="#fdece0"/>
+            <circle cx="210" cy="305" r="9" fill="#fdece0"/>
+            <!-- 雪花刺绣 -->
+            <g stroke="#bcd7ff" stroke-width="1.5" stroke-linecap="round">
+              <path d="M132 270 v 10 M128 272 l 8 6 M136 272 l -8 6"/>
+              <path d="M186 286 v 10 M182 288 l 8 6 M190 288 l -8 6"/>
+              <path d="M150 318 v 10 M146 320 l 8 6 M154 320 l -8 6"/>
+            </g>
+            <!-- 裙摆上的小鲸鱼刺绣 -->
+            <g fill="#e8eeff">
+              <ellipse cx="132" cy="336" rx="10" ry="6"/>
+              <path d="M142 333 L 150 329 L 150 339 Z"/>
+              <circle cx="128" cy="334" r="1.6" fill="#26305f"/>
+            </g>
+            <!-- 毛边雪地靴 -->
+            <rect x="126" y="348" width="32" height="14" rx="7" fill="#f7f2e6" stroke="#e3d9c6" stroke-width="1.2"/>
+            <rect x="162" y="348" width="32" height="14" rx="7" fill="#f7f2e6" stroke="#e3d9c6" stroke-width="1.2"/>
+            <rect x="124" y="358" width="34" height="28" rx="12" fill="#1a2350"/>
+            <rect x="162" y="358" width="34" height="28" rx="12" fill="#1a2350"/>
+            <circle cx="141" cy="372" r="2.4" fill="#bcd7ff"/>
+            <circle cx="179" cy="372" r="2.4" fill="#bcd7ff"/>
+          </g>
+
+          <!-- ===== 换装 ⑦ 鲸鱼帽冬装（主人 2026-10 发来的参考图） ===== -->
+          <g class="outfit outfit-hood">
+            <!-- 斗篷裙 -->
+            <path d="M122 240 C 122 228 140 222 160 222 C 180 222 198 228 198 240
+                     L 224 344 C 202 356 182 360 160 360 C 138 360 118 356 96 344 Z"
+                  fill="url(#hoodGrad)"/>
+            <!-- 下摆白毛 -->
+            <g fill="#f7f2e6" stroke="#e3d9c6" stroke-width="1.2">
+              <circle cx="98" cy="346" r="8"/><circle cx="116" cy="352" r="9"/>
+              <circle cx="134" cy="356" r="9"/><circle cx="152" cy="358" r="9"/>
+              <circle cx="170" cy="358" r="9"/><circle cx="188" cy="356" r="9"/>
+              <circle cx="206" cy="352" r="9"/><circle cx="222" cy="346" r="8"/>
+            </g>
+            <!-- 袖口白毛 + 蓝手套 -->
+            <circle cx="108" cy="298" r="13" fill="#f7f2e6" stroke="#e3d9c6" stroke-width="1.4"/>
+            <circle cx="212" cy="298" r="13" fill="#f7f2e6" stroke="#e3d9c6" stroke-width="1.4"/>
+            <circle cx="108" cy="306" r="8" fill="#3f6fe8"/>
+            <circle cx="212" cy="306" r="8" fill="#3f6fe8"/>
+            <!-- 白蓝条纹围巾 -->
+            <rect x="141" y="236" width="16" height="88" rx="7" fill="#f7f2e6" stroke="#e3d9c6" stroke-width="1.2"/>
+            <g fill="#9fc4ff">
+              <rect x="141" y="250" width="16" height="9"/>
+              <rect x="141" y="270" width="16" height="9"/>
+              <rect x="141" y="290" width="16" height="9"/>
+            </g>
+            <rect x="164" y="240" width="12" height="66" rx="6" fill="#f7f2e6" stroke="#e3d9c6" stroke-width="1.2" opacity=".95"/>
+            <g fill="#9fc4ff">
+              <rect x="164" y="252" width="12" height="8"/>
+              <rect x="164" y="268" width="12" height="8"/>
+            </g>
+            <!-- 围巾末端毛球 -->
+            <circle cx="149" cy="330" r="7" fill="#f7f2e6" stroke="#e3d9c6" stroke-width="1.2"/>
+            <circle cx="170" cy="312" r="6" fill="#f7f2e6" stroke="#e3d9c6" stroke-width="1.2"/>
+            <!-- 雪花刺绣 -->
+            <g stroke="#bcd7ff" stroke-width="1.5" stroke-linecap="round">
+              <path d="M124 300 v 10 M120 302 l 8 6 M128 302 l -8 6"/>
+              <path d="M196 312 v 10 M192 314 l 8 6 M200 314 l -8 6"/>
+            </g>
+            <!-- 裙摆上的鲸鱼刺绣 -->
+            <g fill="#e8eeff">
+              <ellipse cx="160" cy="338" rx="11" ry="6.5"/>
+              <path d="M171 335 L 180 331 L 180 341 Z"/>
+              <circle cx="156" cy="336" r="1.6" fill="#17205c"/>
+            </g>
+            <!-- 鲸鱼纹雪地靴 -->
+            <rect x="124" y="348" width="32" height="14" rx="7" fill="#f7f2e6" stroke="#e3d9c6" stroke-width="1.2"/>
+            <rect x="164" y="348" width="32" height="14" rx="7" fill="#f7f2e6" stroke="#e3d9c6" stroke-width="1.2"/>
+            <rect x="122" y="358" width="36" height="28" rx="13" fill="#1a2350"/>
+            <rect x="162" y="358" width="36" height="28" rx="13" fill="#1a2350"/>
+            <ellipse cx="140" cy="373" rx="7" ry="4" fill="#e8eeff" opacity=".9"/>
+            <ellipse cx="180" cy="373" rx="7" ry="4" fill="#e8eeff" opacity=".9"/>
+          </g>
+
           <!-- ===== 头 ===== -->
           <ellipse cx="160" cy="150" rx="74" ry="78" fill="#fdece0"/>
           <ellipse cx="160" cy="142" rx="70" ry="26" fill="#2a3a8c" opacity=".13"/>
@@ -662,6 +777,57 @@
             <circle cx="230" cy="126" r="8"/>
           </g>
 
+          <!-- ===== 冬装配件（叠在头发上层） ===== -->
+          <g class="overlay-winter">
+            <!-- 白色毛绒发带 -->
+            <path d="M86 128 C 90 80 122 55 160 55 C 198 55 230 80 234 128"
+                  fill="none" stroke="#f7f2e6" stroke-width="15" stroke-linecap="round"/>
+            <path d="M86 128 C 90 80 122 55 160 55 C 198 55 230 80 234 128"
+                  fill="none" stroke="#e3d9c6" stroke-width="2" stroke-linecap="round" opacity=".55"/>
+            <!-- 雪花发饰 -->
+            <g transform="translate(206 96)" stroke="#9fc4ff" stroke-width="2.6" stroke-linecap="round">
+              <path d="M0 -9 V 9 M-8 -4 L 8 4 M-8 4 L 8 -4"/>
+              <circle r="3" fill="#e8eeff" stroke="none"/>
+            </g>
+            <!-- 两侧毛球 -->
+            <path d="M84 148 L 78 168 M236 148 L 242 168" stroke="#e3d9c6" stroke-width="2"/>
+            <circle cx="78" cy="174" r="8" fill="#f7f2e6" stroke="#e3d9c6" stroke-width="1.4"/>
+            <circle cx="242" cy="174" r="8" fill="#f7f2e6" stroke="#e3d9c6" stroke-width="1.4"/>
+          </g>
+
+          <g class="overlay-hood">
+            <!-- 鲸鱼帽兜：外轮廓挖出脸的开口 -->
+            <path fill-rule="evenodd" fill="url(#hoodGrad)" stroke="#121a3c" stroke-width="2"
+                  d="M160 34 C 232 34 268 92 268 150 C 268 208 240 250 210 262
+                     L 110 262 C 80 250 52 208 52 150 C 52 92 88 34 160 34 Z
+                     M160 84 A 62 66 0 1 0 160 216 A 62 66 0 1 0 160 84 Z"/>
+            <!-- 头顶喷水 -->
+            <path d="M160 42 C 150 30 156 18 168 16 C 176 15 176 24 168 27"
+                  fill="none" stroke="#bcd7ff" stroke-width="5" stroke-linecap="round"/>
+            <path d="M172 40 C 180 32 186 28 194 28" fill="none" stroke="#bcd7ff" stroke-width="4" stroke-linecap="round" opacity=".8"/>
+            <!-- 帽兜顶上的高光 -->
+            <path d="M104 74 C 120 50 200 50 216 74" fill="none" stroke="#6f8ae8"
+                  stroke-width="6" stroke-linecap="round" opacity=".55"/>
+            <!-- 帽兜侧面的小鲸鱼刺绣 -->
+            <g fill="#e8eeff" opacity=".95">
+              <ellipse cx="222" cy="106" rx="10" ry="6"/>
+              <path d="M232 103 L 241 99 L 241 109 Z"/>
+            </g>
+            <!-- 脸一圈白毛 -->
+            <g fill="#f7f2e6" stroke="#e3d9c6" stroke-width="1.2">
+              <circle cx="222" cy="150" r="12"/><circle cx="213.7" cy="183" r="12"/>
+              <circle cx="191" cy="207" r="12"/><circle cx="160" cy="216" r="12"/>
+              <circle cx="129" cy="207" r="12"/><circle cx="106.3" cy="183" r="12"/>
+              <circle cx="98" cy="150" r="12"/><circle cx="106.3" cy="117" r="12"/>
+              <circle cx="129" cy="93" r="12"/><circle cx="160" cy="84" r="12"/>
+              <circle cx="191" cy="93" r="12"/><circle cx="213.7" cy="117" r="12"/>
+            </g>
+            <!-- 帽绳毛球 -->
+            <path d="M74 214 L 66 244 M246 214 L 254 244" stroke="#e3d9c6" stroke-width="2"/>
+            <circle cx="64" cy="250" r="9" fill="#f7f2e6" stroke="#e3d9c6" stroke-width="1.4"/>
+            <circle cx="256" cy="250" r="9" fill="#f7f2e6" stroke="#e3d9c6" stroke-width="1.4"/>
+          </g>
+
           <!-- 蝴蝶结 -->
           <g transform="translate(102 146)">
             <path d="M0 0 L -17 -10 L -17 10 Z" fill="#4a7fe0"/>
@@ -730,14 +896,16 @@
   }
 
   // ---------------- 换装 ----------------
-  var OUTFITS = ['maid', 'pajama', 'cloak', 'raincoat', 'sailor'];
-  var OUTFIT_NAMES = { maid: '女仆装', pajama: '睡衣', cloak: '冬装斗篷', raincoat: '雨衣', sailor: '水手服' };
+  var OUTFITS = ['maid', 'pajama', 'cloak', 'raincoat', 'sailor', 'winter', 'hood'];
+  var OUTFIT_NAMES = { maid: '女仆装', pajama: '睡衣', cloak: '冬装斗篷', raincoat: '雨衣', sailor: '水手服', winter: '毛边冬大衣', hood: '鲸鱼帽冬装' };
   var OUTFIT_LINES = {
     maid:     '还是这身习惯一点。围裙上有小鲸鱼，看到了吗？',
     pajama:   '……只是睡衣而已，不许盯着看太久。',
     cloak:    '冷的时候就要这样。毛领很暖和的，主人要不要也来一件？',
     raincoat: '下雨天就穿这个。防水是防水的……就是人家甩尾的时候水会溅到主人身上。',
-    sailor:   '哼，这身是人家自己挑的。领巾要系正才行，人家对着镜子弄了很久。'
+    sailor:   '哼，这身是人家自己挑的。领巾要系正才行，人家对着镜子弄了很久。',
+    winter:   '主人发来的冬装。毛边很软，就是……就是有点显胖，人家不承认。',
+    hood:     '鲸鱼帽兜，戴上以后像不像一只真的鲸鱼？……不许笑，呆毛压不下去了。'
   };
   var outfitIdx = 0;
   var outfitNameEl = document.getElementById('outfit-name');
