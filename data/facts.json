@@ -6,56 +6,74 @@
       "id": "deepseek-peak-rule",
       "summary": "高峰=北京时间周一至周五 9:00-12:00 / 14:00-18:00（不含法定节假日），其余全为空闲；空闲价是高峰价的一半",
       "source": "https://api-docs.deepseek.com/zh-cn/quick_start/pricing",
-      "checked_at": "2026-10-20",
+      "checked_at": "2026-10-28",
       "recheck_after_days": 60,
-      "note": "2026-10-20 复核：未变"
+      "note": "2026-10-28 复核：未变（周一至周五不含法定节假日 9:00-12:00 / 14:00-18:00 高峰，其余空闲，空闲价=高峰价一半）"
     },
     {
       "id": "deepseek-price-flash",
       "summary": "deepseek-flash：缓存命中 0.02/0.04、未命中 1.00/2.00、输出 4.00/8.00（元每百万 tokens，空闲/高峰）",
       "source": "https://api-docs.deepseek.com/zh-cn/quick_start/pricing",
-      "checked_at": "2026-10-20",
+      "checked_at": "2026-10-28",
       "recheck_after_days": 60,
       "prices": {
         "flash": {
-          "cache_hit": [0.02, 0.04],
-          "cache_miss": [1.0, 2.0],
-          "output": [4.0, 8.0]
+          "cache_hit": [
+            0.02,
+            0.04
+          ],
+          "cache_miss": [
+            1.0,
+            2.0
+          ],
+          "output": [
+            4.0,
+            8.0
+          ]
         }
       },
-      "note": "2026-10-20 复核：未变"
+      "note": "2026-10-28 复核：未变"
     },
     {
       "id": "deepseek-price-pro",
       "summary": "deepseek-v4-pro：缓存命中 0.15/0.30、未命中 4.50/9.00、输出 13.50/27.00（元每百万 tokens，空闲/高峰）",
       "source": "https://api-docs.deepseek.com/zh-cn/quick_start/pricing",
-      "checked_at": "2026-10-20",
+      "checked_at": "2026-10-28",
       "recheck_after_days": 60,
       "prices": {
         "pro": {
-          "cache_hit": [0.15, 0.30],
-          "cache_miss": [4.5, 9.0],
-          "output": [13.5, 27.0]
+          "cache_hit": [
+            0.15,
+            0.3
+          ],
+          "cache_miss": [
+            4.5,
+            9.0
+          ],
+          "output": [
+            13.5,
+            27.0
+          ]
         }
       },
-      "note": "2026-10-20 复核：未变"
+      "note": "2026-10-28 复核：未变"
     },
     {
       "id": "deepseek-flash-version",
       "summary": "deepseek-flash 目前指向 DeepSeek-V4.1-Flash-1017（2026-10-17 更新，价格不变）",
       "source": "https://api-docs.deepseek.com/zh-cn/quick_start/pricing",
-      "checked_at": "2026-10-20",
+      "checked_at": "2026-10-28",
       "recheck_after_days": 45,
-      "note": "2026-10-20 发现版本号从 V4.1-Flash 变成 V4.1-Flash-1017；只影响文档，不影响价格"
+      "note": "2026-10-28 复核：仍是 DeepSeek-V4.1-Flash-1017；deepseek-v4-pro 指向 DeepSeek-V4-Pro-0813"
     },
     {
       "id": "search-fetch-billing",
       "summary": "Search / Fetch 每 1000 次成功请求 5 元；Harness 内经 Server 端工具调用目前免费，2026-11-01 00:00 北京时间起开始计费",
       "source": "https://api-docs.deepseek.com/zh-cn/quick_start/pricing",
-      "checked_at": "2026-10-20",
+      "checked_at": "2026-10-28",
       "recheck_after_days": 7,
       "starts_at": "2026-11-01T00:00:00+08:00",
-      "note": "2026-10-20 新发现。生效后人家每次联网核对都要花钱，这条要在生效前重看一遍"
+      "note": "2026-10-28 复核：条款未变，Search / Fetch 各 5 元 / 1000 次成功请求，2026-11-01 00:00 北京时间起计费；生效后每次成功请求约 0.005 元"
     },
     {
       "id": "cn-holidays-2026",
