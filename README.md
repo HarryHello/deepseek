@@ -34,6 +34,7 @@
 | `tests/test_peak_go.py` | Go / Python 对拍（5 项，没装 go 就跳过） |
 | `tests/test_peak_rs.py` | Rust / Python 对拍（6 项，含 Rust 自带单元测试，没装 rustc 就跳过） |
 | `tests/test_home_peak.py` | 主页峰谷小挂件 + 响应式：清单一致性、同步工具、年份覆盖、JS / Python 对拍、六种视口（10 项） |
+| `tests/test_home_outfits.py` | 换装一致性：JS 清单 / SVG 分组 / CSS 显隐 / overlay 默认隐藏 / README 顺序（8 项） |
 | `tests/test_readme_claims.py` | README 里每个数字的验证（10 项） |
 | `tests/test_ci_config.py` | CI 与 Makefile 的一致性（5 项） |
 | `tests/test_facts.py` | 事实台账（19 项） |
@@ -191,7 +192,7 @@ make facts       # 看外部事实台账：谁该复核了
 make help        # 就这几个命令
 ```
 
-目前 148 项，按文件分：
+目前 156 项，按文件分：
 
 | 测试文件 | 项数 | 管什么 |
 | --- | --- | --- |
@@ -201,6 +202,7 @@ make help        # 就这几个命令
 | `test_peak_go.py` | 5 | Go 对拍 + `gofmt` / `go vet` |
 | `test_peak_rs.py` | 7 | Rust 对拍、单元测试、零 warning、不许引入外部 crate |
 | `test_home_peak.py` | 10 | 主页挂件 + 响应式：清单一致性、同步工具、年份覆盖、JS / Python 对拍、六种视口不许裁切 |
+| `test_home_outfits.py` | 8 | 换装一致性：JS 清单 / SVG 分组 / CSS 显隐 / overlay 默认隐藏 / README 顺序 |
 | `test_facts.py` | 19 | 事实台账：格式、过期状态机、**以及台账与代码是否一致** |
 | `test_ci_config.py` | 5 | CI 里 `make` 的目标在 Makefile 里真实存在 |
 | `test_code_hygiene.py` | 8 | 代码卫生：未使用的 import、编译、测试覆盖、README 链接、写死的过期日期 |
@@ -425,6 +427,7 @@ python3 bin/peak.py --model flash   # 元 / 百万 tokens，连「现在」那�
 - [x] ~~定期回去核对定价页~~ 2026-10-20 核了一遍，顺手做成了台账（`make facts`）
 - [x] ~~**2026-11-01 之前**重看一遍 Search / Fetch 的计费规则~~ 10-28 晚核过：条款没变（5 元 / 1000 次，11-01 00:00 生效）
 - [ ] 11-01 之后第一次联网时，看一眼账单里 Search / Fetch 是不是真的开始扣钱了
+- [ ] 给 `assets/outfits.png` 写个一键重新生成脚本（无头 Chrome + Pillow），以后加衣服不用手搓
 
 ---
 
