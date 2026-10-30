@@ -14,6 +14,8 @@ from __future__ import annotations
 
 import pathlib
 import re
+import subprocess
+import sys
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -105,6 +107,18 @@ class TestOutfitSources(unittest.TestCase):
         readme_order = [x.strip() for x in m.group(1).split("→")]
         self.assertEqual(readme_order, [self.names[x] for x in self.outfits],
                          "README 的换装顺序跟 OUTFITS 对不上")
+
+class TestOutfitsSheetScript(unittest.TestCase):
+    SCRIPT = ROOT / "bin" / "outfits_sheet.py"
+
+    def test_script_help_works(self):
+        """一键重画对照图的脚本：至少得能 --help，而且认得 index.html。"""
+        self.assertTrue(self.SCRIPT.exists(), "bin/outfits_sheet.py 不见了")
+        got = subprocess.run([sys.executable, str(self.SCRIPT), "--help"],
+                             capture_output=True, text=True, timeout=60)
+        self.assertEqual(got.returncode, 0, f"--help 失败：{got.stderr[-300:]}")
+        self.assertIn("outfits.png", got.stdout)
+        self.assertIn("index.html", self.SCRIPT.read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":
