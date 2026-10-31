@@ -33,6 +33,13 @@ def at(day: date | str, hh: int, mm: int = 0, tz=CN) -> datetime:
     return datetime(day.year, day.month, day.day, hh, mm, tzinfo=tz)
 
 
+# 国办通知里每年各假期的天数，以及调休上班的天数。
+# 数据文件里出现新一年时，把通知里的天数抄进来——没登记会红，这是故意的。
+NOTICE_DAYS = {
+    2026: ({"元旦": 3, "春节": 9, "清明节": 3, "劳动节": 5, "端午节": 3, "中秋节": 3, "国庆节": 7}, 6),
+}
+
+
 class TestWindows(unittest.TestCase):
     """工作日的四个边界。"""
 
@@ -66,15 +73,19 @@ class TestWindows(unittest.TestCase):
         self.assertIn("春节", self.cal.note(at("2026-02-16", 10)))
 
     def test_holiday_covers_every_day_of_the_notice(self):
-        expected = {"元旦": 3, "春节": 9, "清明节": 3, "劳动节": 5,
-                    "端午节": 3, "中秋节": 3, "国庆节": 7}
-        counted: dict[str, int] = {}
-        for day in self.cal.holidays:
-            name = self.cal.names[day]
-            counted[name] = counted.get(name, 0) + 1
-        self.assertEqual(counted, expected)
-        self.assertEqual(len(self.cal.holidays), 33)
-        self.assertEqual(len(self.cal.makeups), 6)
+        """数据文件里出现过的每一年，都要跟国办通知的天数对得上。"""
+        for year, (expected, makeups) in NOTICE_DAYS.items():
+            with self.subTest(year=year):
+                days = {d for d in self.cal.holidays if d.year == year}
+                counted: dict[str, int] = {}
+                for day in days:
+                    counted[self.cal.names[day]] = counted.get(self.cal.names[day], 0) + 1
+                self.assertEqual(counted, expected, f"{year} 年的假期天数跟通知对不上")
+                self.assertEqual(len(days), sum(expected.values()))
+                made = [d for d in self.cal.makeups if d.year == year]
+                self.assertEqual(len(made), makeups, f"{year} 年的调休天数跟通知对不上")
+        missing = sorted({d.year for d in self.cal.holidays | self.cal.makeups} - set(NOTICE_DAYS))
+        self.assertEqual(missing, [], f"这些年份还没登记通知天数，补进 NOTICE_DAYS：{missing}")
 
     def test_no_date_is_both_holiday_and_makeup(self):
         self.assertFalse(self.cal.holidays & self.cal.makeups)
@@ -206,11 +217,20 @@ class TestRendering(unittest.TestCase):
             self.assertIn(needle, text)
 
     def test_year_warning(self):
+        """表里没覆盖的年份要警告，覆盖的年份不警告。
+
+        2026-10-31 改成从日历数据推「第一个没覆盖的年份」——这样明年往表里加新一年，
+        这条测试会自己跟着走，不用再回来改数字。
+        """
         cal = peak.load_calendar()
-        text = peak.render_status(peak.parse_when("2027-01-05 10:00", CN), cal, "flash", False)
-        self.assertIn("没有 2027 年的数据", text)
-        text2026 = peak.render_status(peak.parse_when("2026-10-08 10:00", CN), cal, "flash", False)
-        self.assertNotIn("⚠", text2026)
+        covered = sorted(cal.years)
+        self.assertTrue(covered, "节假日表是空的？")
+        uncovered = max(covered) + 1
+        text = peak.render_status(peak.parse_when(f"{uncovered}-01-05 10:00", CN), cal, "flash", False)
+        self.assertIn(f"没有 {uncovered} 年的数据", text)
+        text_covered = peak.render_status(
+            peak.parse_when(f"{covered[-1]}-10-08 10:00", CN), cal, "flash", False)
+        self.assertNotIn("⚠", text_covered)
 
 
 def run_cli(*args: str) -> str:
@@ -268,11 +288,13 @@ class TestCli(unittest.TestCase):
 
 
 class TestDataFile(unittest.TestCase):
-    def test_all_lines_are_inside_2026(self):
+    def test_all_lines_are_in_known_years(self):
+        """数据文件里只该出现登记过通知天数的年份，混进怪年份要拦住。"""
         cal = peak.load_calendar()
         for day in cal.holidays | cal.makeups:
             with self.subTest(day=day):
-                self.assertEqual(day.year, 2026)
+                self.assertIn(day.year, NOTICE_DAYS,
+                              f"{day} 的年份没登记进 NOTICE_DAYS")
 
     def test_missing_file_is_not_fatal(self):
         cal = peak.load_calendar(pathlib.Path("/tmp/肯定不存在的文件.txt"))

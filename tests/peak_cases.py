@@ -40,7 +40,7 @@ def make_timestamps() -> list[datetime]:
             for delta in (-60, -1, 0, 1, 60):
                 stamps.append(base + timedelta(seconds=delta))
 
-    # 3) 全年随机点（含 2027 年——节假日表没覆盖，两边也得以同样方式处理）
+    # 3) 全年随机点（跨到次年——表里还没覆盖的年份，两边也得以同样方式处理）
     rng = random.Random(20261005)
     start = datetime(2026, 1, 1, tzinfo=CN)
     span = int((datetime(2027, 3, 1, tzinfo=CN) - start).total_seconds())
