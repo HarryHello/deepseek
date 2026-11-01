@@ -120,23 +120,25 @@ class TestStaleness(unittest.TestCase):
         return {f["id"]: f for f in json.loads(run_cli("--now", day, "--json").stdout)["facts"]}
 
     def test_fresh_on_the_checked_day(self):
-        rows = self.check("2026-10-20")
+        rows = self.check("2026-11-01")
         self.assertEqual(rows["deepseek-peak-rule"]["state"], "ok")
         self.assertEqual(rows["cn-holidays-2026"]["state"], "ok")
 
-    def test_billing_fact_is_pending_before_november(self):
-        rows = self.check("2026-10-31")
-        self.assertEqual(rows["search-fetch-billing"]["state"], "pending")
-        self.assertFalse(rows["search-fetch-billing"]["needs_attention"])
+    def test_billing_fact_records_effective_date(self):
+        """11-01 已经生效了，所以这条不该再是「待生效」，而是长期事实。"""
+        fact = BY_ID["search-fetch-billing"]
+        self.assertNotIn("starts_at", fact, "已经生效的事实不该再挂 starts_at，否则会一直喊该更新")
+        self.assertEqual(fact["effective_since"], "2026-11-01T00:00:00+08:00")
+        self.assertIn("计费", fact["summary"])
 
-    def test_billing_fact_goes_live_after_november(self):
+    def test_billing_fact_is_ok_after_november(self):
         rows = self.check("2026-11-02")
-        self.assertEqual(rows["search-fetch-billing"]["state"], "live")
-        self.assertTrue(rows["search-fetch-billing"]["needs_attention"])
+        self.assertEqual(rows["search-fetch-billing"]["state"], "ok")
+        self.assertFalse(rows["search-fetch-billing"]["needs_attention"])
 
     def test_strict_exits_1_when_something_is_due(self):
         self.assertEqual(run_cli("--now", "2026-10-20", "--strict").returncode, 0)
-        self.assertEqual(run_cli("--now", "2026-11-02", "--strict").returncode, 1)
+        self.assertEqual(run_cli("--now", "2027-01-01", "--strict").returncode, 1)
 
     def test_old_facts_go_stale(self):
         rows = self.check("2027-06-01")
@@ -150,6 +152,16 @@ class TestStaleness(unittest.TestCase):
         for row in payload["facts"]:
             for key in ("id", "state", "age_days", "needs_attention", "source", "summary"):
                 self.assertIn(key, row)
+
+
+class TestStateMachine(unittest.TestCase):
+    def test_pending_fact_goes_live(self):
+        """带 starts_at 的事实：生效前是 pending，之后是 live（该更新）。"""
+        fact = {"id": "synthetic", "summary": "s", "source": "https://example.com",
+                "checked_at": "2026-01-01", "recheck_after_days": 30,
+                "starts_at": "2026-02-01T00:00:00+08:00"}
+        self.assertEqual(facts.fact_state(fact, date(2026, 1, 31))[0], "pending")
+        self.assertEqual(facts.fact_state(fact, date(2026, 2, 1))[0], "live")
 
 
 class TestCli(unittest.TestCase):

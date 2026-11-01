@@ -68,12 +68,12 @@
     },
     {
       "id": "search-fetch-billing",
-      "summary": "Search / Fetch 每 1000 次成功请求 5 元；Harness 内经 Server 端工具调用目前免费，2026-11-01 00:00 北京时间起开始计费",
+      "summary": "Search / Fetch 每 1000 次成功请求 5 元（每次约 0.005 元）；Harness 经 Server 端工具调用自 2026-11-01 00:00 北京时间起按次计费",
       "source": "https://api-docs.deepseek.com/zh-cn/quick_start/pricing",
-      "checked_at": "2026-10-28",
-      "recheck_after_days": 7,
-      "starts_at": "2026-11-01T00:00:00+08:00",
-      "note": "2026-10-28 复核：条款未变，Search / Fetch 各 5 元 / 1000 次成功请求，2026-11-01 00:00 北京时间起计费；生效后每次成功请求约 0.005 元"
+      "checked_at": "2026-11-01",
+      "recheck_after_days": 30,
+      "note": "2026-11-01 生效。免费窗口结束，之后每次联网核对都要花钱；改成长期事实，一个月后再看一眼",
+      "effective_since": "2026-11-01T00:00:00+08:00"
     },
     {
       "id": "cn-holidays-2026",

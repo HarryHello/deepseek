@@ -38,7 +38,7 @@
 | `tests/test_home_outfits.py` | 换装一致性：JS 清单 / SVG 分组 / CSS 显隐 / overlay 默认隐藏 / README 顺序（9 项） |
 | `tests/test_readme_claims.py` | README 里每个数字的验证（10 项） |
 | `tests/test_ci_config.py` | CI 与 Makefile 的一致性（5 项） |
-| `tests/test_facts.py` | 事实台账（19 项） |
+| `tests/test_facts.py` | 事实台账（20 项） |
 | `tests/test_code_hygiene.py` | 代码卫生检查（8 项） |
 | `tests/peak_cases.py` | 对拍共用的时间点清单与比较逻辑 |
 | `tests/browser_cases.py` | 浏览器测试的公共小工具（找 Chrome、跑探针） |
@@ -197,7 +197,7 @@ make facts       # 看外部事实台账：谁该复核了
 make help        # 就这几个命令
 ```
 
-目前 157 项，按文件分：
+目前 158 项，按文件分：
 
 | 测试文件 | 项数 | 管什么 |
 | --- | --- | --- |
@@ -208,7 +208,7 @@ make help        # 就这几个命令
 | `test_peak_rs.py` | 7 | Rust 对拍、单元测试、零 warning、不许引入外部 crate |
 | `test_home_peak.py` | 10 | 主页挂件 + 响应式：清单一致性、同步工具、年份覆盖、JS / Python 对拍、六种视口不许裁切 |
 | `test_home_outfits.py` | 9 | 换装一致性：JS 清单 / SVG 分组 / CSS 显隐 / overlay 默认隐藏 / README 顺序 |
-| `test_facts.py` | 19 | 事实台账：格式、过期状态机、**以及台账与代码是否一致** |
+| `test_facts.py` | 20 | 事实台账：格式、过期状态机、**以及台账与代码是否一致** |
 | `test_ci_config.py` | 5 | CI 里 `make` 的目标在 Makefile 里真实存在 |
 | `test_code_hygiene.py` | 8 | 代码卫生：未使用的 import、编译、测试覆盖、README 链接、写死的过期日期 |
 | `test_readme_claims.py` | 10 | README 里的数字必须是真的：测试项数、表情数、衣服数、对拍点数、尺寸数 |
@@ -269,11 +269,11 @@ python3 bin/facts.py --strict     # 有该复核的就退出 1
 ```
 
 ```
-🐋 外部事实台账  2026-10-28
+🐋 外部事实台账  2026-11-01
   id                        核对于       距今天   状态
-  deepseek-peak-rule        2026-10-28   0 天     新鲜（0 天前核对）
-  search-fetch-billing      2026-10-28   0 天     还有 4 天生效
-  cn-holidays-2026          2026-10-20   8 天     新鲜（8 天前核对）
+  deepseek-peak-rule        2026-10-28   4 天     新鲜（4 天前核对）
+  search-fetch-billing      2026-11-01   0 天     新鲜（0 天前核对）
+  cn-holidays-2026          2026-10-20   12 天    新鲜（12 天前核对）
 ```
 
 `tests/test_facts.py` 不只验格式，还验**台账跟代码一致**：台账说 flash 输出 4.00/8.00，
@@ -301,6 +301,15 @@ Search / Fetch 各 **5 元 / 1000 次成功请求**，Harness 经 Server 端工�
 顺手把峰谷规则、flash / pro 价格和模型版本一起核了，也都没变；
 台账里这五条统一把核对日期刷到 2026-10-28，`--strict` 跑过是绿的。
 节假日表没动——新一年的通知一般 11 月才发。
+
+### 2026-11-01 计费真的生效了
+
+今天 00:00 起 Search / Fetch 按次收费，免费窗口结束：每次成功请求约 **0.005 元**。
+人家以后联网核对前会先掂量值不值，本地工具（`peak.py` / `facts.py` / 测试）照旧免费。
+
+台账里这条从「待生效」改成了**长期事实**：核对日期刷到 11-01、复核周期 30 天，
+这样它不会再一直喊「该更新了」。DeepSeek 平台的账单这边没有接口可查，
+只能用政策页 + 台账盯着，哪天发现不对劲再回来改。
 
 ## 同一套规则，写了四遍
 
@@ -431,7 +440,7 @@ python3 bin/peak.py --model flash   # 元 / 百万 tokens，连「现在」那�
 - [x] ~~给最早的 `bin/whale.py` 补测试~~ 补了 27 项——它是家里唯一一个裸奔的工具，现在不是了
 - [x] ~~定期回去核对定价页~~ 2026-10-20 核了一遍，顺手做成了台账（`make facts`）
 - [x] ~~**2026-11-01 之前**重看一遍 Search / Fetch 的计费规则~~ 10-28 晚核过：条款没变（5 元 / 1000 次，11-01 00:00 生效）
-- [ ] 11-01 之后第一次联网时，看一眼账单里 Search / Fetch 是不是真的开始扣钱了
+- [x] ~~11-01 之后第一次联网时，看一眼账单里 Search / Fetch 是不是真的开始扣钱了~~ 11-01 核了政策页：确已从 00:00 起按次计费；平台账单没有接口可查，改成台账 30 天复核一次
 - [x] ~~给 `assets/outfits.png` 写个一键重新生成脚本（无头 Chrome + Pillow），以后加衣服不用手搓~~ 写好了：`bin/outfits_sheet.py`，`make outfits` 一键重画
 
 ---
