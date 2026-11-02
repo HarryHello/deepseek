@@ -54,6 +54,15 @@ class TestCiConfig(unittest.TestCase):
         self.assertEqual(dry.returncode, 0, dry.stderr)
         self.assertIn("unittest", dry.stdout, "make test 得真的在跑测试")
 
+    def test_make_targets_mentioned_in_readme_exist(self):
+        """README 里让人家 `make xxx` 的地方，Makefile 里得真有这个目标。"""
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        used = set(re.findall(r"\bmake\s+([a-z][\w-]*)", readme))
+        defined = set(re.findall(r"^([a-z][\w-]*):", self.mk, re.M))
+        self.assertTrue(used, "README 里一个 make 都没提？")
+        missing = used - defined
+        self.assertEqual(missing, set(), f"README 写了但 Makefile 没有的目标：{sorted(missing)}")
+
     def test_ci_checks_the_toolchains_it_needs(self):
         """对拍依赖 go / rustc，CI 里得先确认它们在。"""
         for tool in ("go version", "rustc --version"):
