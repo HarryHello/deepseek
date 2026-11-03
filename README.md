@@ -34,7 +34,7 @@
 | `tests/test_peak.py` | 峰谷计算器的测试（31 项） |
 | `tests/test_peak_go.py` | Go / Python 对拍（5 项，没装 go 就跳过） |
 | `tests/test_peak_rs.py` | Rust / Python 对拍（6 项，含 Rust 自带单元测试，没装 rustc 就跳过） |
-| `tests/test_home_peak.py` | 主页峰谷小挂件 + 响应式：清单一致性、同步工具、年份覆盖、JS / Python 对拍、六种视口（10 项） |
+| `tests/test_home_peak.py` | 主页峰谷小挂件 + 响应式：清单一致性、同步工具、年份覆盖、JS / Python 对拍、六种视口、换装显隐（11 项） |
 | `tests/test_home_outfits.py` | 换装一致性：JS 清单 / SVG 分组 / CSS 显隐 / overlay 默认隐藏 / README 顺序（9 项） |
 | `tests/test_readme_claims.py` | README 里每个数字的验证（10 项） |
 | `tests/test_ci_config.py` | CI 与 Makefile 的一致性（6 项） |
@@ -198,7 +198,7 @@ make facts       # 看外部事实台账：谁该复核了
 make help        # 就这几个命令
 ```
 
-目前 159 项，按文件分：
+目前 160 项，按文件分：
 
 | 测试文件 | 项数 | 管什么 |
 | --- | --- | --- |
@@ -207,7 +207,7 @@ make help        # 就这几个命令
 | `test_peak.py` | 31 | 峰谷计算器的边界、节假日、调休、跨时区、价格表对齐 |
 | `test_peak_go.py` | 5 | Go 对拍 + `gofmt` / `go vet` |
 | `test_peak_rs.py` | 7 | Rust 对拍、单元测试、零 warning、不许引入外部 crate |
-| `test_home_peak.py` | 10 | 主页挂件 + 响应式：清单一致性、同步工具、年份覆盖、JS / Python 对拍、六种视口不许裁切 |
+| `test_home_peak.py` | 11 | 主页挂件 + 响应式：清单一致性、同步工具、年份覆盖、JS / Python 对拍、六种视口不许裁切、换装显隐 |
 | `test_home_outfits.py` | 9 | 换装一致性：JS 清单 / SVG 分组 / CSS 显隐 / overlay 默认隐藏 / README 顺序 |
 | `test_facts.py` | 20 | 事实台账：格式、过期状态机、**以及台账与代码是否一致** |
 | `test_ci_config.py` | 6 | CI 里 `make` 的目标在 Makefile 里真实存在 |

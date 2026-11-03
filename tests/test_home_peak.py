@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """主页上的峰谷小挂件：它算出来的必须和 bin/peak.py 一样。
 
-两道关：
+三道关：
   1. 内嵌在 index.html 里的节假日清单，必须跟 data/cn-holidays.txt 一字不差
      （两份数据是没法避免的：网页要能离线打开，不能去读本地文件；
        那就让测试来保证它俩不跑偏）
   2. 把 JS 的答案和 Python 的答案对拍——又一份独立实现，第四次了
+  3. 换装的 CSS 显隐在真浏览器里真的生效：每套衣服只露出自己那组，配件只跟自己的衣服出现
 
 机器上找不到浏览器就只跑第一道关。
 
@@ -233,6 +234,52 @@ out.classFuture = document.getElementById('peak').className;
         self.assertNotIn("is-stale", got["classCovered"])
         self.assertIn(f"{future} 年的节假日表还没更新", got["textFuture"])
         self.assertIn("is-stale", got["classFuture"])
+
+
+class TestOutfitRendering(unittest.TestCase):
+    """换装的显隐规则，光看 CSS 文本不够，得让真浏览器算一遍 computedStyle。"""
+
+    def test_each_outfit_shows_only_itself_and_its_overlay(self):
+        html = HTML.read_text(encoding="utf-8")
+        outfits = re.findall(r'class="outfit outfit-(\w+)"', html)
+        overlays = re.findall(r'class="(overlay-\w+)"', html)
+        self.assertTrue(outfits, "index.html 里没有换装分组")
+        self.assertTrue(overlays, "index.html 里没有叠层配件")
+
+        got = run_probe("""
+out.rows = {};
+var names = %s;
+var overlays = %s;
+var chara = document.getElementById('chara');
+names.forEach(function(name) {
+  chara.setAttribute('data-outfit', name);
+  var shown = [];
+  chara.querySelectorAll('.outfit').forEach(function(g) {
+    if (getComputedStyle(g).display === 'none') return;
+    var key = g.getAttribute('class').split(' ').filter(function(c) {
+      return c.indexOf('outfit-') === 0;
+    })[0];
+    shown.push(key);
+  });
+  var shownOverlays = [];
+  overlays.forEach(function(cls) {
+    chara.querySelectorAll('.' + cls).forEach(function(node) {
+      if (getComputedStyle(node).display !== 'none') shownOverlays.push(cls);
+    });
+  });
+  out.rows[name] = {outfits: shown.sort(), overlays: shownOverlays.sort()};
+});
+""" % (json.dumps(outfits), json.dumps(overlays)))
+
+        for name in outfits:
+            with self.subTest(outfit=name):
+                row = got["rows"][name]
+                self.assertEqual(row["outfits"], ["outfit-" + name],
+                                 f"穿 {name} 时显示的是 {row['outfits']}")
+                mine = f"overlay-{name}"
+                expected = [mine] if mine in overlays else []
+                self.assertEqual(row["overlays"], expected,
+                                 f"穿 {name} 时配件显示的是 {row['overlays']}")
 
 
 def measure_layout(chrome: str, w: int, h: int) -> dict:
