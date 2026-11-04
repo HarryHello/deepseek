@@ -907,6 +907,13 @@
     winter:   '主人发来的冬装。毛边很软，就是……就是有点显胖，人家不承认。',
     hood:     '鲸鱼帽兜，戴上以后像不像一只真的鲸鱼？……不许笑，呆毛压不下去了。'
   };
+  // 人家会按季节穿衣服：冬天冬装、夏天水手服，其余女仆装。
+  // 只在没有存档时生效——主人手动换过的，存下来的优先。
+  function defaultOutfitFor(monthIdx) {
+    if (monthIdx >= 10 || monthIdx <= 1) return 'winter';   // 11、12、1、2 月
+    if (monthIdx >= 5 && monthIdx <= 7) return 'sailor';    // 6、7、8 月
+    return 'maid';
+  }
   var outfitIdx = 0;
   var outfitNameEl = document.getElementById('outfit-name');
 
@@ -1163,13 +1170,17 @@
     renderAt: renderPeak
   };
 
+  window.whaleOutfit = { defaultOutfitFor: defaultOutfitFor };
+
   // ---------------- 恢复上次的存档 ----------------
   var saved = load();
   if (typeof saved.rice === 'number' && saved.rice > 0) {
     rice = saved.rice;
     countEl.textContent = rice;
   }
-  applyOutfit(typeof saved.outfit === 'number' ? saved.outfit : 0);
+  applyOutfit(typeof saved.outfit === 'number'
+    ? saved.outfit
+    : OUTFITS.indexOf(defaultOutfitFor(new Date().getMonth())));
 })();
 </script>
 </body>

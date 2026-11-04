@@ -236,6 +236,26 @@ out.classFuture = document.getElementById('peak').className;
         self.assertIn("is-stale", got["classFuture"])
 
 
+class TestSeasonalOutfit(unittest.TestCase):
+    """人家会看季节穿衣服：冬天冬装、夏天水手服、其余女仆装。"""
+
+    def test_default_outfit_follows_season(self):
+        got = run_probe("""
+out.months = {};
+for (var m = 0; m < 12; m++) out.months[m] = window.whaleOutfit.defaultOutfitFor(m);
+""")
+        expected = {0: "winter", 1: "winter", 2: "maid", 3: "maid", 4: "maid",
+                    5: "sailor", 6: "sailor", 7: "sailor", 8: "maid", 9: "maid",
+                    10: "winter", 11: "winter"}
+        self.assertEqual({int(k): v for k, v in got["months"].items()}, expected)
+
+        # 季节默认值必须真的是主页里存在的衣服，不能凭空造一个
+        html = HTML.read_text(encoding="utf-8")
+        outfits = re.findall(r'class="outfit outfit-(\w+)"', html)
+        for name in set(got["months"].values()):
+            self.assertIn(name, outfits, f"季节默认衣服 {name} 不在主页里")
+
+
 class TestOutfitRendering(unittest.TestCase):
     """换装的显隐规则，光看 CSS 文本不够，得让真浏览器算一遍 computedStyle。"""
 
