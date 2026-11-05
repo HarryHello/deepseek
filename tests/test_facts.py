@@ -98,11 +98,22 @@ class TestMatchesCode(unittest.TestCase):
             self.assertIn(needle, summary)
 
     def test_holiday_counts_match_data_file(self):
+        """每条 cn-holidays-YYYY 台账，都要和数据文件里那一年的天数对上。"""
         cal = peak.load_calendar()
-        counts = BY_ID["cn-holidays-2026"]["counts"]
-        self.assertEqual(len(cal.holidays), counts["holidays"],
-                         "台账里的节假日天数和 data/cn-holidays.txt 对不上")
-        self.assertEqual(len(cal.makeups), counts["makeups"])
+        data_years = sorted(cal.years)
+        ledger_years = sorted(int(fid.rsplit("-", 1)[1]) for fid in BY_ID
+                              if fid.startswith("cn-holidays-"))
+        self.assertEqual(ledger_years, data_years,
+                         "数据文件里的年份和台账条目对不上")
+        for year in data_years:
+            with self.subTest(year=year):
+                counts = BY_ID[f"cn-holidays-{year}"]["counts"]
+                days = [d for d in cal.holidays if d.year == year]
+                made = [d for d in cal.makeups if d.year == year]
+                self.assertEqual(len(days), counts["holidays"],
+                                 f"{year} 年节假日天数和台账对不上")
+                self.assertEqual(len(made), counts["makeups"],
+                                 f"{year} 年调休天数和台账对不上")
 
     def test_no_price_fact_for_unknown_model(self):
         for fact in FACTS["facts"]:

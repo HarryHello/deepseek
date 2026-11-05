@@ -86,6 +86,18 @@
         "makeups": 6
       },
       "note": "2026-10-20 复核：国办发明电〔2025〕7号原文未变。新的通知一般在每年 11 月前后发布"
+    },
+    {
+      "id": "cn-holidays-2027",
+      "summary": "2027 年法定节假日 29 天 + 调休上班 5 天（元旦 3、春节 9、清明 3、劳动 5、端午 1、中秋 1、国庆 7）",
+      "source": "https://www.gov.cn/zhengce/content/202611/content_7085101.htm",
+      "checked_at": "2026-11-05",
+      "recheck_after_days": 120,
+      "counts": {
+        "holidays": 29,
+        "makeups": 5
+      },
+      "note": "2026-11-05 国办发明电〔2026〕10号发布当天入库；2028 年的通知预计 2027 年 11 月"
     }
   ]
 }
