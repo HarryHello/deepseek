@@ -23,6 +23,7 @@
 | `bin/facts.py` | 外部事实台账：这个仓库靠哪些会变的事实活着 |
 | `bin/sync_holidays.py` | 把节假日表同步进 index.html 的内嵌清单 |
 | `bin/outfits_sheet.py` | 重新生成 `assets/outfits.png`（无头 Chrome 截图 + Pillow 拼图） |
+| `bin/shot.py` | 给主页拍快照：`make preview` 重拍 `assets/preview.png`，也能指定衣服/表情 |
 | `data/facts.json` | 事实台账数据（来源、核对日期、复核周期） |
 | `bin/whale_cli.py` | 只会说「嗯」「哼」「才不是」的命令行小助手 |
 | `bin/peak.py` | 峰谷价时段计算器（问人家什么时候便宜，靠它） |
@@ -37,7 +38,7 @@
 | `tests/test_home_peak.py` | 主页峰谷小挂件 + 响应式：清单一致性、同步工具、年份覆盖、JS / Python 对拍、六种视口、换装显隐与季节默认（12 项） |
 | `tests/test_home_outfits.py` | 换装一致性：JS 清单 / SVG 分组 / CSS 显隐 / overlay 默认隐藏 / README 顺序（9 项） |
 | `tests/test_readme_claims.py` | README 里每个数字的验证（10 项） |
-| `tests/test_ci_config.py` | CI 与 Makefile 的一致性（6 项） |
+| `tests/test_ci_config.py` | CI 与 Makefile 的一致性（7 项） |
 | `tests/test_facts.py` | 事实台账（20 项） |
 | `tests/test_code_hygiene.py` | 代码卫生检查（8 项） |
 | `tests/peak_cases.py` | 对拍共用的时间点清单与比较逻辑 |
@@ -194,13 +195,14 @@ python3 bin/peak.py --json                    # 给脚本用
 make test        # 全部；Go / Rust / 浏览器不在的话那几项自动跳过
 make test-py     # 只跑不需要外部工具链的那部分，1 秒出结果
 make doctor      # 一键体检：峰谷 + 台账 + 节假日同步 + 快速测试（本地、不联网）
+make preview     # 重拍主页预览图 assets/preview.png（需要无头 Chrome）
 make lint        # gofmt / go vet / rustfmt
 make peak        # 顺便看一眼现在贵不贵
 make facts       # 看外部事实台账：谁该复核了
 make help        # 就这几个命令
 ```
 
-目前 161 项，按文件分：
+目前 162 项，按文件分：
 
 | 测试文件 | 项数 | 管什么 |
 | --- | --- | --- |
@@ -212,7 +214,7 @@ make help        # 就这几个命令
 | `test_home_peak.py` | 12 | 主页挂件 + 响应式：清单一致性、同步工具、年份覆盖、JS / Python 对拍、六种视口不许裁切、换装显隐与季节默认 |
 | `test_home_outfits.py` | 9 | 换装一致性：JS 清单 / SVG 分组 / CSS 显隐 / overlay 默认隐藏 / README 顺序 |
 | `test_facts.py` | 20 | 事实台账：格式、过期状态机、**以及台账与代码是否一致** |
-| `test_ci_config.py` | 6 | CI 里 `make` 的目标在 Makefile 里真实存在 |
+| `test_ci_config.py` | 7 | CI 里 `make` 的目标在 Makefile 里真实存在 |
 | `test_code_hygiene.py` | 8 | 代码卫生：未使用的 import、编译、测试覆盖、README 链接、写死的过期日期 |
 | `test_readme_claims.py` | 10 | README 里的数字必须是真的：测试项数、表情数、衣服数、对拍点数、尺寸数 |
 | `test_a11y.py` | 10 | 无障碍：可读名称、快捷键声明、live region、装饰层、焦点圈、Tab 顺序 |

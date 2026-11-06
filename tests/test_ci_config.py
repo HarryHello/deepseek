@@ -63,6 +63,13 @@ class TestCiConfig(unittest.TestCase):
         missing = used - defined
         self.assertEqual(missing, set(), f"README 写了但 Makefile 没有的目标：{sorted(missing)}")
 
+    def test_makefile_python_scripts_exist(self):
+        """Makefile 里 `python3 bin/xxx.py`（peak、facts、shot……）提到的脚本都得在。"""
+        scripts = set(re.findall(r"python3 (bin/[a-z_]+\.py)", self.mk))
+        self.assertTrue(scripts, "Makefile 里一个 python 脚本都没提？")
+        missing = [name for name in sorted(scripts) if not (ROOT / name).exists()]
+        self.assertEqual(missing, [], f"Makefile 写了但文件不存在：{missing}")
+
     def test_ci_checks_the_toolchains_it_needs(self):
         """对拍依赖 go / rustc，CI 里得先确认它们在。"""
         for tool in ("go version", "rustc --version"):
