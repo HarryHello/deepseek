@@ -208,6 +208,28 @@ class TestSyncTool(unittest.TestCase):
         self.assertEqual(sync_holidays.check(once, holidays, makeups), [])
 
 
+class TestPeakReason(unittest.TestCase):
+    """谷时要顺口说清楚为什么：节假日 / 周末 / 调休上班日。"""
+
+    def test_off_peak_reason(self):
+        got = run_probe("""
+out.texts = {};
+function at(iso) {
+  window.whalePeak.renderAt(Date.parse(iso));
+  return document.getElementById('peak-text').textContent;
+}
+out.texts.holiday = at('2026-10-05T10:00:00+08:00');   // 国庆假期
+out.texts.saturday = at('2026-10-10T10:00:00+08:00');  // 调休上班的周六
+out.texts.sunday = at('2026-10-11T10:00:00+08:00');    // 普通周日
+out.texts.peak = at('2026-10-08T10:00:00+08:00');      // 普通工作日高峰
+""")
+        self.assertIn("节假日", got["texts"]["holiday"])
+        self.assertIn("调休上班日", got["texts"]["saturday"])
+        self.assertIn("周末", got["texts"]["sunday"])
+        self.assertIn("峰时", got["texts"]["peak"])
+        self.assertNotIn("（周末）", got["texts"]["peak"])
+
+
 class TestYearCoverage(unittest.TestCase):
     """节假日表没覆盖的年份，挂件要自己说出来——不然它会悄悄算错。"""
 

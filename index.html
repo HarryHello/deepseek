@@ -1105,6 +1105,13 @@
     if (holidaySet[dayKey(p)]) return false;   // 法定节假日：全天谷价
     return p.dow >= 1 && p.dow <= 5;           // 调休上班的周末按字面不算高峰，跟命令行版一致
   }
+  // 为什么现在是谷时：把「节假日 / 周末 / 调休上班日」说清楚，不然只有「半价」两个字太干
+  function offPeakReason(p) {
+    if (holidaySet[dayKey(p)]) return "节假日";
+    if (makeupSet[dayKey(p)]) return "调休上班日按周末算";
+    if (p.dow === 0 || p.dow === 6) return "周末";
+    return "";
+  }
   function isPeakAt(ms) {
     var p = cnParts(ms);
     if (!peakCapable(p)) return false;
@@ -1151,7 +1158,8 @@
     var next = nextSwitchAt(now);
     var covered = hasDataFor(now);
     peakEl.className = 'peak' + (peak ? ' is-peak' : '') + (covered ? '' : ' is-stale');
-    var text = (peak ? '现在是峰时 · 全价' : '现在是谷时 · 半价')
+    var reason = peak ? '' : offPeakReason(cnParts(now));
+    var text = (peak ? '现在是峰时 · 全价' : '现在是谷时 · 半价' + (reason ? '（' + reason + '）' : ''))
       + ' · 距转' + (next.peak ? '峰' : '谷') + '还有 ' + fmtGap(next.at - now);
     if (!covered) {
       text += ' ⚠ ' + cnParts(now).y + ' 年的节假日表还没更新，这个判断可能不准';
