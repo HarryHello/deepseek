@@ -24,6 +24,7 @@
 | `bin/sync_holidays.py` | 把节假日表同步进 index.html 的内嵌清单 |
 | `bin/outfits_sheet.py` | 重新生成 `assets/outfits.png`（无头 Chrome 截图 + Pillow 拼图） |
 | `bin/shot.py` | 给主页拍快照：`make preview` 重拍 `assets/preview.png`，也能指定衣服/表情 |
+| `bin/responsive_sheet.py` | 重拍手机竖屏 / 横屏对照图：`make responsive` |
 | `data/facts.json` | 事实台账数据（来源、核对日期、复核周期） |
 | `bin/whale_cli.py` | 只会说「嗯」「哼」「才不是」的命令行小助手 |
 | `bin/peak.py` | 峰谷价时段计算器（问人家什么时候便宜，靠它） |
@@ -196,6 +197,7 @@ make test        # 全部；Go / Rust / 浏览器不在的话那几项自动跳�
 make test-py     # 只跑不需要外部工具链的那部分，1 秒出结果
 make doctor      # 一键体检：峰谷 + 台账 + 节假日同步 + 快速测试（本地、不联网）
 make preview     # 重拍主页预览图 assets/preview.png（需要无头 Chrome）
+make responsive  # 重拍手机竖屏 / 横屏对照图 assets/responsive.png（需要无头 Chrome）
 make lint        # gofmt / go vet / rustfmt
 make peak        # 顺便看一眼现在贵不贵
 make facts       # 看外部事实台账：谁该复核了
@@ -382,6 +384,8 @@ rust   : 2026-10-08T12:00:00Z|off-peak|2026-10-10T09:00:00+08:00|peak   ← 跳�
 不装进 `.scene{overflow:hidden}` 就会把 `scrollWidth` 撑大，手机上多一条横向滚动。
 
 ![手机与横屏](assets/responsive.png)
+
+这张对照图是 `make responsive` 拍出来的（2026-11-08 重拍：现在图里是冬装和「周末」的理由）。
 
 验证方式：无头 Chrome 的窗口宽度有下限（实测夹到 500），造不出 375 的视口——
 所以用**一个 iframe 当视口**，在里面量真实布局。`tests/test_home_peak.py` 会跑六种尺寸

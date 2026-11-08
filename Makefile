@@ -1,7 +1,7 @@
 # 鲸鱼娘小窝的常用命令。
 # CI 里跑的就是 `make lint && make test`——本地怎么样，线上就怎么样。
 
-.PHONY: help test test-py lint peak facts sync-holidays outfits doctor preview clean
+.PHONY: help test test-py lint peak facts sync-holidays outfits doctor preview responsive clean
 
 help:            ## 看看有哪些命令
 	@grep -E '^[a-z-]+:.*?##' $(MAKEFILE_LIST) | sed 's/:.*##/\t/' | column -t -s "$$(printf '\t')"
@@ -47,6 +47,9 @@ outfits:         ## 重画换装对照图 assets/outfits.png（需要无头 Chro
 
 preview:         ## 重拍主页预览图 assets/preview.png（需要无头 Chrome）
 	python3 bin/shot.py
+
+responsive:      ## 重拍手机竖屏 / 横屏对照图 assets/responsive.png（需要无头 Chrome）
+	python3 bin/responsive_sheet.py
 
 clean:
 	find . -name __pycache__ -type d -prune -exec rm -rf {} +
