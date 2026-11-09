@@ -25,6 +25,7 @@
 | `bin/outfits_sheet.py` | 重新生成 `assets/outfits.png`（无头 Chrome 截图 + Pillow 拼图） |
 | `bin/shot.py` | 给主页拍快照：`make preview` 重拍 `assets/preview.png`，也能指定衣服/表情 |
 | `bin/responsive_sheet.py` | 重拍手机竖屏 / 横屏对照图：`make responsive` |
+| `bin/moods_sheet.py` | 重拍六种表情对照图：`make moods` |
 | `data/facts.json` | 事实台账数据（来源、核对日期、复核周期） |
 | `bin/whale_cli.py` | 只会说「嗯」「哼」「才不是」的命令行小助手 |
 | `bin/peak.py` | 峰谷价时段计算器（问人家什么时候便宜，靠它） |
@@ -84,6 +85,8 @@ open index.html
 不然会被自己的前发盖掉（困脸的第一版就是这么翻车的）。
 
 ![表情](assets/moods.png)
+
+这张对照图是 `make moods` 拍的（2026-11-09 重拍：六种表情都在，标签换成了中文）。
 
 衣服和表情是两套互不干扰的状态：表情用 `class`，衣服用 `data-outfit` 属性，
 CSS 属性选择器各管各的，所以可以一边生气一边穿睡衣。
@@ -198,6 +201,7 @@ make test-py     # 只跑不需要外部工具链的那部分，1 秒出结果
 make doctor      # 一键体检：峰谷 + 台账 + 节假日同步 + 快速测试（本地、不联网）
 make preview     # 重拍主页预览图 assets/preview.png（需要无头 Chrome）
 make responsive  # 重拍手机竖屏 / 横屏对照图 assets/responsive.png（需要无头 Chrome）
+make moods       # 重拍六种表情对照图 assets/moods.png（需要无头 Chrome + Pillow）
 make lint        # gofmt / go vet / rustfmt
 make peak        # 顺便看一眼现在贵不贵
 make facts       # 看外部事实台账：谁该复核了
