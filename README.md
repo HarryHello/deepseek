@@ -26,6 +26,7 @@
 | `bin/shot.py` | 给主页拍快照：`make preview` 重拍 `assets/preview.png`，也能指定衣服/表情 |
 | `bin/responsive_sheet.py` | 重拍手机竖屏 / 横屏对照图：`make responsive` |
 | `bin/moods_sheet.py` | 重拍六种表情对照图：`make moods` |
+| `bin/gaze_sheet.py` | 重拍视线跟随对照图：`make gaze` |
 | `data/facts.json` | 事实台账数据（来源、核对日期、复核周期） |
 | `bin/whale_cli.py` | 只会说「嗯」「哼」「才不是」的命令行小助手 |
 | `bin/peak.py` | 峰谷价时段计算器（问人家什么时候便宜，靠它） |
@@ -103,6 +104,8 @@ CSS 属性选择器各管各的，所以可以一边生气一边穿睡衣。
 系统开了「减少动态效果」就自动关掉。
 
 ![视线](assets/gaze.png)
+
+这张对照图是 `make gaze` 拍的（2026-11-10 重拍：三个机位对上了，标签也换成了中文）。
 
 **看终端鲸鱼**
 
@@ -202,6 +205,7 @@ make doctor      # 一键体检：峰谷 + 台账 + 节假日同步 + 快速测�
 make preview     # 重拍主页预览图 assets/preview.png（需要无头 Chrome）
 make responsive  # 重拍手机竖屏 / 横屏对照图 assets/responsive.png（需要无头 Chrome）
 make moods       # 重拍六种表情对照图 assets/moods.png（需要无头 Chrome + Pillow）
+make gaze        # 重拍视线跟随对照图 assets/gaze.png（需要无头 Chrome + Pillow）
 make lint        # gofmt / go vet / rustfmt
 make peak        # 顺便看一眼现在贵不贵
 make facts       # 看外部事实台账：谁该复核了
