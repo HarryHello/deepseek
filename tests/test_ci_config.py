@@ -70,6 +70,15 @@ class TestCiConfig(unittest.TestCase):
         missing = [name for name in sorted(scripts) if not (ROOT / name).exists()]
         self.assertEqual(missing, [], f"Makefile 写了但文件不存在：{missing}")
 
+    def test_assets_target_regenerates_every_sheet(self):
+        """`make assets` 得把每张对照图的脚本都串上，漏一个就会有图悄悄过期。"""
+        dry = subprocess.run(["make", "-n", "assets"], cwd=ROOT,
+                             capture_output=True, text=True, timeout=60)
+        self.assertEqual(dry.returncode, 0, dry.stderr)
+        scripts = sorted(p.name for p in (ROOT / "bin").glob("*sheet.py")) + ["shot.py"]
+        missing = [name for name in scripts if name not in dry.stdout]
+        self.assertEqual(missing, [], f"make assets 漏了：{missing}")
+
     def test_ci_checks_the_toolchains_it_needs(self):
         """对拍依赖 go / rustc，CI 里得先确认它们在。"""
         for tool in ("go version", "rustc --version"):

@@ -41,7 +41,7 @@
 | `tests/test_home_peak.py` | 主页峰谷小挂件 + 响应式：清单一致性、同步工具、年份覆盖、JS / Python 对拍、六种视口、换装显隐与季节默认、谷时理由（13 项） |
 | `tests/test_home_outfits.py` | 换装一致性：JS 清单 / SVG 分组 / CSS 显隐 / overlay 默认隐藏 / README 顺序（9 项） |
 | `tests/test_readme_claims.py` | README 里每个数字的验证（10 项） |
-| `tests/test_ci_config.py` | CI 与 Makefile 的一致性（7 项） |
+| `tests/test_ci_config.py` | CI 与 Makefile 的一致性（8 项） |
 | `tests/test_facts.py` | 事实台账（20 项） |
 | `tests/test_code_hygiene.py` | 代码卫生检查（8 项） |
 | `tests/peak_cases.py` | 对拍共用的时间点清单与比较逻辑 |
@@ -206,13 +206,14 @@ make preview     # 重拍主页预览图 assets/preview.png（需要无头 Chrom
 make responsive  # 重拍手机竖屏 / 横屏对照图 assets/responsive.png（需要无头 Chrome）
 make moods       # 重拍六种表情对照图 assets/moods.png（需要无头 Chrome + Pillow）
 make gaze        # 重拍视线跟随对照图 assets/gaze.png（需要无头 Chrome + Pillow）
+make assets      # 一键重拍上面所有对照图（换装/表情/视线/预览/排版）
 make lint        # gofmt / go vet / rustfmt
 make peak        # 顺便看一眼现在贵不贵
 make facts       # 看外部事实台账：谁该复核了
 make help        # 就这几个命令
 ```
 
-目前 163 项，按文件分：
+目前 164 项，按文件分：
 
 | 测试文件 | 项数 | 管什么 |
 | --- | --- | --- |
@@ -224,7 +225,7 @@ make help        # 就这几个命令
 | `test_home_peak.py` | 13 | 主页挂件 + 响应式：清单一致性、同步工具、年份覆盖、JS / Python 对拍、六种视口不许裁切、换装显隐与季节默认、谷时理由 |
 | `test_home_outfits.py` | 9 | 换装一致性：JS 清单 / SVG 分组 / CSS 显隐 / overlay 默认隐藏 / README 顺序 |
 | `test_facts.py` | 20 | 事实台账：格式、过期状态机、**以及台账与代码是否一致** |
-| `test_ci_config.py` | 7 | CI 里 `make` 的目标在 Makefile 里真实存在 |
+| `test_ci_config.py` | 8 | CI 里 `make` 的目标在 Makefile 里真实存在 |
 | `test_code_hygiene.py` | 8 | 代码卫生：未使用的 import、编译、测试覆盖、README 链接、写死的过期日期 |
 | `test_readme_claims.py` | 10 | README 里的数字必须是真的：测试项数、表情数、衣服数、对拍点数、尺寸数 |
 | `test_a11y.py` | 10 | 无障碍：可读名称、快捷键声明、live region、装饰层、焦点圈、Tab 顺序 |
