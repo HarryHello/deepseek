@@ -201,7 +201,7 @@ python3 bin/peak.py --json                    # 给脚本用
 ```bash
 make test        # 全部；Go / Rust / 浏览器不在的话那几项自动跳过
 make test-py     # 只跑不需要外部工具链的那部分，1 秒出结果
-make doctor      # 一键体检：峰谷 + 台账 + 节假日同步 + 快速测试（本地、不联网）
+make doctor      # 一键体检：峰谷 + 台账 + 节假日同步 + 快速测试 + 对照图过期提示（本地、不联网）
 make preview     # 重拍主页预览图 assets/preview.png（需要无头 Chrome）
 make responsive  # 重拍手机竖屏 / 横屏对照图 assets/responsive.png（需要无头 Chrome）
 make moods       # 重拍六种表情对照图 assets/moods.png（需要无头 Chrome + Pillow）
@@ -246,6 +246,9 @@ make help        # 就这几个命令
 还有它自己没被登记。
 
 写死在文档里的数字一定会过期——现在有测试盯着它们了。
+
+`make doctor` 还多看一眼：`assets/` 里那五张对照图是不是比 `index.html` 旧。
+旧了会提示跑 `make assets` 重拍——不然改了主页、图还是老样子，没人会记得。
 
 ## CI
 

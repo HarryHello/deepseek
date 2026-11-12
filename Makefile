@@ -28,13 +28,18 @@ peak:            ## 看一眼现在贵不贵
 facts:           ## 看外部事实台账：谁该复核了
 	python3 bin/facts.py
 
-doctor:          ## 一键体检（本地、不联网、不需要 go/rust）：峰谷 + 台账 + 节假日同步 + 快速测试
+doctor:          ## 一键体检（本地、不联网、不需要 go/rust）：峰谷 + 台账 + 节假日同步 + 快速测试 + 对照图过期提示
 	python3 bin/peak.py
 	python3 bin/facts.py --strict
 	python3 bin/sync_holidays.py --check
 	$(MAKE) test-py
 	@echo ""
 	@echo "体检通过喵：本地这几样都正常。"
+	@stale=$$(for f in assets/outfits.png assets/moods.png assets/gaze.png assets/preview.png assets/responsive.png; do \
+	  [ -f "$$f" ] && [ index.html -nt "$$f" ] && echo "$$f"; done | tr '\n' ' '); \
+	if [ -n "$$stale" ]; then \
+	  echo "提示：主页比这些对照图新，跑 make assets 重拍：$$stale"; \
+	fi
 
 sync-holidays:   ## 改完 data/cn-holidays.txt 之后，刷掉 index.html 里的内嵌副本
 	python3 bin/sync_holidays.py
