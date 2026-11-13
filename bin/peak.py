@@ -16,6 +16,8 @@
     python3 bin/peak.py                      # 现在是什么时段
     python3 bin/peak.py --at "2026-10-08 10:00"
     python3 bin/peak.py --next 4             # 接下来四次切换
+    python3 bin/peak.py --month              # 这个月的峰谷日历
+    python3 bin/peak.py --month 2027-02      # 指定月份
     python3 bin/peak.py --model pro          # 换一个模型看价格
     python3 bin/peak.py --tz UTC             # 用 UTC 显示
     python3 bin/peak.py --json               # 给脚本用
@@ -284,6 +286,106 @@ def render_switches(when: datetime, cal: Calendar, count: int, makeup_as_peak: b
     return "\n".join(lines)
 
 
+def parse_month(text: str, today: date) -> tuple[int, int]:
+    """把 'YYYY-MM' 解析成 (年, 月)；空串表示今天所在的月份。"""
+    s = text.strip()
+    if not s:
+        return today.year, today.month
+    try:
+        parsed = datetime.strptime(s, "%Y-%m").date()
+    except ValueError:
+        raise SystemExit(f"看不懂这个月份：{text!r}（要写成 2027-02 这样）")
+    return parsed.year, parsed.month
+
+
+def peak_minutes_per_day() -> int:
+    """一个有高峰时段的普通日子，全价一共多少分钟。"""
+    return sum((end.hour * 60 + end.minute) - (start.hour * 60 + start.minute)
+               for start, end in PEAK_WINDOWS)
+
+
+def render_month(
+    when: datetime, cal: Calendar, year: int, month: int, makeup_as_peak: bool
+) -> str:
+    """一个月的峰谷日历：哪几天要早起上峰时，一眼看完。"""
+    first = date(year, month, 1)
+    nxt = date(year + (month == 12), month % 12 + 1, 1)
+    days = (nxt - first).days
+
+    peak_days: list[date] = []
+    cells = ["   "] * first.weekday()
+    grid: list[str] = []
+    for i in range(1, days + 1):
+        day = date(year, month, i)
+        if day in cal.holidays:
+            mark, color = "*", GREEN
+        elif cal.peak_capable(day, makeup_as_peak):
+            mark, color = " ", ORANGE
+            peak_days.append(day)
+        else:
+            mark, color = ("+" if day in cal.makeups else " "), GREEN
+        cells.append(c(f"{i:2d}{mark}", color))
+        if len(cells) == 7:
+            grid.append("  " + "  ".join(cells))
+            cells = []
+    if cells:
+        grid.append("  " + "  ".join(cells + ["   "] * (7 - len(cells))))
+
+    head = "  " + "  ".join(pad(w, 3, "right") for w in WEEKDAYS)
+    minutes = len(peak_days) * peak_minutes_per_day()
+    hours = f"{minutes // 60} 小时" + (f" {minutes % 60} 分" if minutes % 60 else "")
+    today = when.astimezone(CN).date()
+
+    out = [f"🐋 {c(f'{year} 年 {month} 月', BOLD)} · 峰谷日历   （北京时间）", ""]
+    out.append(c(head, DIM))
+    out += grid
+    out += [
+        "",
+        f"  {c('橙色', ORANGE)} = 有高峰时段（全价）   "
+        f"{c('绿色', GREEN)} = 全天半价   * 法定节假日   + 调休上班日",
+        f"  这个月 {len(peak_days)} 天有峰时，一共 {hours} 全价；"
+        f"其余 {days - len(peak_days)} 天全天半价。",
+    ]
+    if today.year == year and today.month == month:
+        state = "有高峰时段" if cal.peak_capable(today, makeup_as_peak) else "全天半价"
+        out.append(f"  今天 {today.month}-{today.day}（周{WEEKDAYS[today.weekday()]}）· {state}")
+    if year not in cal.years:
+        out += [
+            "",
+            c(f"  ⚠ 节假日表里没有 {year} 年的数据，节假日那几天可能算错。", ORANGE),
+            c(f"    更新 {cal.source or DEFAULT_HOLIDAY_FILE.name} 就好。", DIM),
+        ]
+    return "\n".join(out)
+
+
+def month_as_json(
+    cal: Calendar, year: int, month: int, makeup_as_peak: bool
+) -> str:
+    first = date(year, month, 1)
+    nxt = date(year + (month == 12), month % 12 + 1, 1)
+    days = [
+        {
+            "date": d.isoformat(),
+            "weekday": f"周{WEEKDAYS[d.weekday()]}",
+            "peak_capable": cal.peak_capable(d, makeup_as_peak),
+            "holiday": cal.names.get(d),
+            "makeup_workday": d in cal.makeups,
+        }
+        for d in (first + timedelta(days=i) for i in range((nxt - first).days))
+    ]
+    return json.dumps(
+        {
+            "month": f"{year:04d}-{month:02d}",
+            "timezone": "Asia/Shanghai",
+            "peak_days": sum(1 for d in days if d["peak_capable"]),
+            "peak_minutes_per_day": peak_minutes_per_day(),
+            "days": days,
+        },
+        ensure_ascii=False,
+        indent=2,
+    )
+
+
 def as_json(when: datetime, cal: Calendar, model: str, makeup_as_peak: bool) -> str:
     peak = cal.is_peak(when, makeup_as_peak)
     switch, peak_after = cal.next_switch(when, makeup_as_peak)
@@ -321,6 +423,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--tz", default="Asia/Shanghai", help="显示用的时区，默认 Asia/Shanghai")
     parser.add_argument("--model", choices=sorted(PRICES), default="flash", help="看哪个模型的价格")
     parser.add_argument("--next", type=int, default=0, metavar="N", help="列出接下来 N 次切换")
+    parser.add_argument("--month", nargs="?", const="", default=None, metavar="YYYY-MM",
+                        help="看某个整月的峰谷日历（不给月份＝这个月）")
     parser.add_argument("--holidays", type=Path, default=DEFAULT_HOLIDAY_FILE, help="自定义节假日表")
     parser.add_argument("--makeup-as-peak", action="store_true",
                         help="把调休上班的周末也算高峰（官方没明说，默认不算）")
@@ -342,7 +446,14 @@ def main(argv: list[str] | None = None) -> int:
 
     when = parse_when(args.at, tz) if args.at else datetime.now(tz)
 
-    if args.json:
+    if args.month is not None:
+        today = when.astimezone(CN).date()
+        year, month = parse_month(args.month, today)
+        if args.json:
+            print(month_as_json(cal, year, month, args.makeup_as_peak))
+        else:
+            print(render_month(when, cal, year, month, args.makeup_as_peak))
+    elif args.json:
         print(as_json(when, cal, args.model, args.makeup_as_peak))
     elif args.next > 0:
         print(render_switches(when, cal, args.next, args.makeup_as_peak))

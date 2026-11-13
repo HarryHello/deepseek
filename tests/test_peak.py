@@ -288,6 +288,120 @@ class TestCli(unittest.TestCase):
         self.assertIn("高峰", flag)
 
 
+class TestMonthView(unittest.TestCase):
+    """整月日历：哪几天要早起上峰时，一眼看完。"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.cal = peak.load_calendar()
+
+    def setUp(self):
+        self._color = peak.USE_COLOR
+        peak.USE_COLOR = False  # 测排版，别让 ANSI 转义混进来
+
+    def tearDown(self):
+        peak.USE_COLOR = self._color
+
+    def render(self, when: str, year: int, month: int, makeup_as_peak: bool = False) -> str:
+        return peak.render_month(
+            peak.parse_when(when, CN), self.cal, year, month, makeup_as_peak)
+
+    @staticmethod
+    def grid_rows(text: str) -> list[str]:
+        """日历正文那几行（含日期的行），不含标题和脚注。"""
+        return [ln for ln in text.splitlines() if ln.strip() and ln.strip()[0].isdigit()]
+
+    def test_every_row_same_width(self):
+        """中文双宽 + 空格填充，每行屏幕宽度必须一致，否则日子会看起来跳。"""
+        rows = self.grid_rows(self.render("2026-11-13 10:00", 2026, 11))
+        self.assertEqual(len(rows), 6, "2026 年 11 月从周日开头，占 6 行")
+        widths = {peak.width(ln) for ln in rows}
+        self.assertEqual(len(widths), 1, rows)
+        self.assertEqual(widths.pop(), 2 + 7 * 3 + 6 * 2)
+
+    def test_first_day_sits_in_its_weekday_column(self):
+        # 2026-11-01 是周日，所以第一行前面 6 格是空的
+        rows = self.grid_rows(self.render("2026-11-13 10:00", 2026, 11))
+        self.assertEqual(rows[0].split(), ["1"])
+        # 2027-02-01 是周一，第一行第一格就该是 1
+        rows = self.grid_rows(self.render("2027-02-10 10:00", 2027, 2))
+        self.assertEqual(rows[0].split()[0], "1")
+        self.assertIn("5*", " ".join(rows), "春节从 2-5 开始")
+
+    def test_holidays_and_makeup_are_marked(self):
+        rows = " ".join(self.grid_rows(self.render("2026-10-08 10:00", 2026, 10)))
+        self.assertIn("1*", rows, "国庆当天该打假日星号")
+        self.assertIn("10+", rows, "10-10 调休上班该打加号")
+        self.assertNotIn("8*", rows, "10-08 是普通工作日，不该有星号")
+
+    def test_footer_counts_agree_with_calendar(self):
+        text = self.render("2026-11-13 10:00", 2026, 11)
+        expected = sum(
+            self.cal.peak_capable(date(2026, 11, d)) for d in range(1, 31))
+        self.assertIn(f"这个月 {expected} 天有峰时", text)
+        self.assertIn(f"其余 {30 - expected} 天全天半价", text)
+
+    def test_makeup_as_peak_moves_the_count(self):
+        """默认调休不算峰；开了开关，补班那天要变成橙色，峰时天数 +1。"""
+        data = json.loads(peak.month_as_json(self.cal, 2026, 10, False))
+        flagged = json.loads(peak.month_as_json(self.cal, 2026, 10, True))
+        self.assertFalse(data["days"][9]["peak_capable"])
+        self.assertEqual(flagged["peak_days"], data["peak_days"] + 1)
+
+    def test_today_line_only_in_its_own_month(self):
+        self.assertIn("今天 11-13", self.render("2026-11-13 10:00", 2026, 11))
+        self.assertNotIn("今天", self.render("2026-11-13 10:00", 2026, 10))
+
+    def test_year_warning_shows_up(self):
+        cal = self.cal
+        uncovered = max(cal.years) + 1
+        text = peak.render_month(
+            peak.parse_when("2026-11-13 10:00", CN), cal, uncovered, 3, False)
+        self.assertIn(f"没有 {uncovered} 年的数据", text)
+
+    def test_json_month_shape(self):
+        payload = json.loads(peak.month_as_json(self.cal, 2028, 2, False))
+        self.assertEqual(payload["month"], "2028-02")
+        self.assertEqual(len(payload["days"]), 29, "2028 是闰年")
+        self.assertEqual(payload["peak_minutes_per_day"], 420)
+        self.assertEqual(payload["days"][0]["weekday"], "周二")
+        self.assertEqual(
+            payload["peak_days"],
+            sum(1 for d in payload["days"] if d["peak_capable"]))
+
+    def test_json_marks_spring_festival(self):
+        payload = json.loads(peak.month_as_json(self.cal, 2027, 2, False))
+        by_day = {d["date"]: d for d in payload["days"]}
+        self.assertIn("春节", by_day["2027-02-05"]["holiday"] or "")
+        self.assertTrue(by_day["2027-02-14"]["makeup_workday"])
+
+
+class TestMonthCli(unittest.TestCase):
+    def test_bare_month_uses_current_month(self):
+        out = run_cli("--at", "2027-02-10 10:00", "--month")
+        self.assertIn("2027 年 2 月", out)
+        self.assertIn("今天 2-10", out)
+
+    def test_explicit_month(self):
+        out = run_cli("--at", "2026-11-13 10:00", "--month", "2026-10")
+        self.assertIn("2026 年 10 月", out)
+        self.assertIn("1*", out, "国庆当天该打假日星号")
+        self.assertIn("10+", out, "10-10 调休上班该打加号")
+
+    def test_month_json(self):
+        payload = json.loads(run_cli("--at", "2026-11-13 10:00", "--month", "2026-11", "--json"))
+        self.assertEqual(payload["month"], "2026-11")
+        self.assertEqual(len(payload["days"]), 30)
+
+    def test_bad_month_is_rejected(self):
+        got = subprocess.run(
+            [sys.executable, str(ROOT / "bin" / "peak.py"), "--month", "2027-13"],
+            capture_output=True, text=True, timeout=30,
+        )
+        self.assertNotEqual(got.returncode, 0)
+        self.assertIn("月份", got.stdout + got.stderr)
+
+
 class TestDataFile(unittest.TestCase):
     def test_all_lines_are_in_known_years(self):
         """数据文件里只该出现登记过通知天数的年份，混进怪年份要拦住。"""

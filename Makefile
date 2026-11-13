@@ -1,7 +1,7 @@
 # 鲸鱼娘小窝的常用命令。
 # CI 里跑的就是 `make lint && make test`——本地怎么样，线上就怎么样。
 
-.PHONY: help test test-py lint peak facts sync-holidays outfits doctor preview responsive moods gaze assets clean
+.PHONY: help test test-py lint peak month facts sync-holidays outfits doctor preview responsive moods gaze assets clean
 
 help:            ## 看看有哪些命令
 	@grep -E '^[a-z-]+:.*?##' $(MAKEFILE_LIST) | sed 's/:.*##/\t/' | column -t -s "$$(printf '\t')"
@@ -24,6 +24,9 @@ lint:            ## 源码检查：gofmt / go vet / rustfmt
 
 peak:            ## 看一眼现在贵不贵
 	python3 bin/peak.py
+
+month:           ## 这个月的峰谷日历（make month MONTH=2027-02 看别的月）
+	python3 bin/peak.py --month $(MONTH)
 
 facts:           ## 看外部事实台账：谁该复核了
 	python3 bin/facts.py
