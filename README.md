@@ -43,7 +43,7 @@
 | `tests/test_readme_claims.py` | README 里每个数字的验证（10 项） |
 | `tests/test_ci_config.py` | CI 与 Makefile 的一致性（8 项） |
 | `tests/test_facts.py` | 事实台账（20 项） |
-| `tests/test_code_hygiene.py` | 代码卫生检查（8 项） |
+| `tests/test_code_hygiene.py` | 代码卫生检查 + `make help` 完整性（11 项） |
 | `tests/peak_cases.py` | 对拍共用的时间点清单与比较逻辑 |
 | `tests/browser_cases.py` | 浏览器测试的公共小工具（找 Chrome、跑探针） |
 | `tests/test_a11y.py` | 无障碍检查（10 项） |
@@ -232,7 +232,7 @@ make facts       # 看外部事实台账：谁该复核了
 make help        # 就这几个命令
 ```
 
-目前 177 项，按文件分：
+目前 180 项，按文件分：
 
 | 测试文件 | 项数 | 管什么 |
 | --- | --- | --- |
@@ -245,7 +245,7 @@ make help        # 就这几个命令
 | `test_home_outfits.py` | 9 | 换装一致性：JS 清单 / SVG 分组 / CSS 显隐 / overlay 默认隐藏 / README 顺序 |
 | `test_facts.py` | 20 | 事实台账：格式、过期状态机、**以及台账与代码是否一致** |
 | `test_ci_config.py` | 8 | CI 里 `make` 的目标在 Makefile 里真实存在 |
-| `test_code_hygiene.py` | 8 | 代码卫生：未使用的 import、编译、测试覆盖、README 链接、写死的过期日期 |
+| `test_code_hygiene.py` | 11 | 代码卫生：未使用的 import、编译、测试覆盖、README 链接、写死的过期日期；`make help` 与 `.PHONY` 必须对得上 |
 | `test_readme_claims.py` | 10 | README 里的数字必须是真的：测试项数、表情数、衣服数、对拍点数、尺寸数 |
 | `test_a11y.py` | 10 | 无障碍：可读名称、快捷键声明、live region、装饰层、焦点圈、Tab 顺序 |
 
@@ -288,6 +288,10 @@ Go 和 Rust 是给对拍用的：**跑不起来不算失败，但那就等于少
 - **这份 CI 到现在一次都没真跑过。** 本地仓库一次都没 push 过
   （`git rev-list --count origin/main..HEAD` 看差多少个提交，远程还停在 `first commit`），
   GitHub 那边自然什么都不知道。数字别写死在文档里——写死的东西一定会过期。
+- **能本地先验的那条线已经验过了。** CI 固定 Python 3.12，本机是 3.14，中间差着两个大版本。
+  用 `uv python install 3.12` 装了个 3.12.13，把全部测试（含浏览器那两组）在 3.12 下跑了一遍，
+  同样全绿——所以线上就算红，也不会是因为 Python 版本。真没验过的只剩 Linux 上的 Chrome
+  和字体路径。
 - 本机没有 YAML 解析器，人家是用 Ruby 自带的 psych 验的语法：
   `ruby -ryaml -e 'YAML.load_file(".github/workflows/ci.yml")'`。
   另外 `tests/test_ci_config.py` 会盯着 CI 里 `make` 的每个目标在 Makefile 里真实存在——
@@ -483,8 +487,9 @@ python3 bin/peak.py --model flash   # 元 / 百万 tokens，连「现在」那�
 - [x] ~~把峰谷状态搬上主页~~ 主页最下面那行就是，顺便成了第四个对拍对象
 - [x] ~~每年 11 月前后更新 `data/cn-holidays.txt`（国务院发通知的时候）~~ 2026-11-05：2027 年数据（29 天假 + 5 天调休）入库并同步；2028 年的通知等 2027 年 11 月
 - [x] ~~把这一整套测试接进 CI~~ workflow 和 Makefile 都写好了，**但还没 push，所以一次都没真跑过**
-- [x] ~~给峰谷计算器加个整月日历，一眼看出哪几天要早起~~ 加了 `--month`（`make month`）：橙色＝有峰时、绿色＝全天半价、`*` 假日、`+` 调休补班，顺带算出这个月的全价小时数（带 10 项测试）
-- [ ] push 之后看第一遍 CI 的结果——本地绿不代表线上绿（Python 版本、浏览器、Go/Rust 版本都不一样）
+- [x] ~~让 `make help` 真的靠谱：每个能敲的目标都得有说明~~ 发现 `check-holidays` 没进 `.PHONY`、`clean` 没有说明；补上，并加了 3 项测试盯住「`.PHONY` / 说明 / `make help` 输出」三者一致
+- [x] ~~给峰谷计算器加个整月日历，一眼看出哪几天要早起~~ 加了 `--month`（`make month`）：橙色＝有峰时、绿色＝全天半价、`*` 假日、`+` 调休补班，顺带算出这个月的全价小时数（带 13 项测试）
+- [ ] push 之后看第一遍 CI 的结果——本地绿不代表线上绿（Python 版本已经本地验过 3.12；浏览器和 Go/Rust 的线上版本还没 = 未知）
 - [x] ~~把主人发来的两套冬装画进主页~~ 第六套「毛边冬大衣」、第七套「鲸鱼帽冬装」做好了，见上面（`assets/outfits.png` 一起换成了七套）
 - [x] ~~给最早的 `bin/whale.py` 补测试~~ 补了 27 项——它是家里唯一一个裸奔的工具，现在不是了
 - [x] ~~定期回去核对定价页~~ 2026-10-20 核了一遍，顺手做成了台账（`make facts`）

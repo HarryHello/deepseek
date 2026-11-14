@@ -16,6 +16,7 @@ from __future__ import annotations
 import ast
 import pathlib
 import re
+import subprocess
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -114,6 +115,35 @@ class TestDocs(unittest.TestCase):
                 offenders.append(path.name)
         self.assertEqual(offenders, [],
                          f"这些文件的文档里写死了抓取日期，改成指向 data/facts.json：{offenders}")
+
+
+class TestMakeHelp(unittest.TestCase):
+    """`make help` 是唯一的命令目录：能敲的目标都得在里面，别让人对着 Makefile 猜。"""
+
+    def setUp(self):
+        text = MAKEFILE.read_text(encoding="utf-8")
+        self.phony = re.search(r"^\.PHONY:(.*)$", text, re.M).group(1).split()
+        self.described = [
+            m.group(1) for m in
+            re.finditer(r"^([a-z][a-z0-9-]*):[^\n]*##", text, re.M)
+        ]
+
+    def test_phony_targets_are_all_described(self):
+        """`.PHONY` 里登记了、却没有 `##` 说明的目标，`make help` 会漏掉它。"""
+        missing = sorted(set(self.phony) - set(self.described))
+        self.assertEqual(missing, [], f"这些目标没写 `##` 说明，make help 里看不见：{missing}")
+
+    def test_nothing_described_is_missing_from_phony(self):
+        extra = sorted(set(self.described) - set(self.phony))
+        self.assertEqual(extra, [], f"这些目标写了说明却没进 .PHONY：{extra}")
+
+    def test_help_actually_prints_them(self):
+        got = subprocess.run(["make", "help"], cwd=ROOT, capture_output=True,
+                             text=True, timeout=60)
+        self.assertEqual(got.returncode, 0, got.stderr)
+        for name in self.phony:
+            with self.subTest(name=name):
+                self.assertRegex(got.stdout, rf"(?m)^\s*{re.escape(name)}\s")
 
 
 class TestGitignore(unittest.TestCase):
