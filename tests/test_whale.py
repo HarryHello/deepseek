@@ -62,6 +62,19 @@ class TestArt(WhaleTestCase):
             with self.subTest(phase=phase):
                 self.assertEqual(whale.build_whale(phase), whale.build_whale(phase + 3))
 
+    def test_every_tail_row_is_applied(self):
+        """三种姿势的每一行尾巴都得真的拼上去。
+
+        改坏一行（比如 `tail[:2]`）画面只是「短了一截」，看起来仍然像条鲸鱼，
+        只比较三份画面不同是抓不住的——所以逐行对着 TAILS 核一遍。
+        """
+        for phase, tail in enumerate(whale.TAILS):
+            art = whale.build_whale(phase)
+            for offset, suffix in enumerate(tail):
+                with self.subTest(phase=phase, row=offset):
+                    expected = whale.BODY[whale.TAIL_FROM + offset] + suffix
+                    self.assertEqual(art[whale.TAIL_FROM + offset], expected)
+
     def test_tail_lands_on_the_expected_rows(self):
         art = whale.build_whale(0)  # 尾鳍向上甩
         self.assertTrue(art[4].endswith("_/\\"))

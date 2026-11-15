@@ -32,8 +32,9 @@
 | `bin/peak.py` | 峰谷价时段计算器（问人家什么时候便宜，靠它） |
 | `bin/peakgo/` | 同一套规则的 Go 实现，专门用来跟上面那份对拍 |
 | `bin/peakrs/` | 同一套规则的 Rust 实现（只用 std，不依赖任何 crate） |
+| `bin/mutate.py` | 变异测试：故意改坏几处源码，确认测试真的会红（`make mutate`） |
 | `data/cn-holidays.txt` | 中国法定节假日 / 调休上班日（2026–2027，每年要更新） |
-| `tests/test_whale.py` | 终端鲸鱼的测试（27 项） |
+| `tests/test_whale.py` | 终端鲸鱼的测试（28 项） |
 | `tests/test_whale_cli.py` | 小助手的测试（16 项） |
 | `tests/test_peak.py` | 峰谷计算器的测试（44 项） |
 | `tests/test_peak_go.py` | Go / Python 对拍（5 项，没装 go 就跳过） |
@@ -44,6 +45,7 @@
 | `tests/test_ci_config.py` | CI 与 Makefile 的一致性（8 项） |
 | `tests/test_facts.py` | 事实台账（20 项） |
 | `tests/test_code_hygiene.py` | 代码卫生检查 + `make help` 完整性（11 项） |
+| `tests/test_mutate.py` | 变异测试脚本自己的测试：锚点、还原、判定、命令行（13 项） |
 | `tests/peak_cases.py` | 对拍共用的时间点清单与比较逻辑 |
 | `tests/browser_cases.py` | 浏览器测试的公共小工具（找 Chrome、跑探针） |
 | `tests/test_a11y.py` | 无障碍检查（10 项） |
@@ -227,16 +229,17 @@ make moods       # 重拍六种表情对照图 assets/moods.png（需要无头 C
 make gaze        # 重拍视线跟随对照图 assets/gaze.png（需要无头 Chrome + Pillow）
 make assets      # 一键重拍上面所有对照图（换装/表情/视线/预览/排版）
 make lint        # gofmt / go vet / rustfmt
+make mutate      # 改坏几处源码，看测试抓不抓得住
 make peak        # 顺便看一眼现在贵不贵
 make facts       # 看外部事实台账：谁该复核了
 make help        # 就这几个命令
 ```
 
-目前 180 项，按文件分：
+目前 194 项，按文件分：
 
 | 测试文件 | 项数 | 管什么 |
 | --- | --- | --- |
-| `test_whale.py` | 27 | 终端鲸鱼：三种尾鳍姿势、气泡节奏、窄终端拒绝、Ctrl+C、fps 换算 |
+| `test_whale.py` | 28 | 终端鲸鱼：三种尾鳍姿势（每一行都得真拼上去）、气泡节奏、窄终端拒绝、Ctrl+C、fps 换算 |
 | `test_whale_cli.py` | 16 | 小助手的招牌规矩、关键词路由、命令行行为 |
 | `test_peak.py` | 44 | 峰谷计算器的边界、节假日、调休、跨时区、价格表对齐、整月日历排版 |
 | `test_peak_go.py` | 5 | Go 对拍 + `gofmt` / `go vet` |
@@ -247,6 +250,7 @@ make help        # 就这几个命令
 | `test_ci_config.py` | 8 | CI 里 `make` 的目标在 Makefile 里真实存在 |
 | `test_code_hygiene.py` | 11 | 代码卫生：未使用的 import、编译、测试覆盖、README 链接、写死的过期日期；`make help` 与 `.PHONY` 必须对得上 |
 | `test_readme_claims.py` | 10 | README 里的数字必须是真的：测试项数、表情数、衣服数、对拍点数、尺寸数 |
+| `test_mutate.py` | 13 | 变异测试脚本本身：锚点有没有过期、改完能不能还原、判定会不会反、命令行通不通 |
 | `test_a11y.py` | 10 | 无障碍：可读名称、快捷键声明、live region、装饰层、焦点圈、Tab 顺序 |
 
 ### 代码卫生
@@ -265,6 +269,26 @@ make help        # 就这几个命令
 还有它自己没被登记。
 
 写死在文档里的数字一定会过期——现在有测试盯着它们了。
+
+### 变异测试
+
+测试写了 194 项，可怎么知道这些测试真的在干活？人家一直手动做一件事：把修复改回去，
+看测试会不会红。「一次就绿最可疑」——但手动做，累的时候就会偷懒。
+
+2026-11-15 把这件事固定成了脚本：`make mutate`（`bin/mutate.py`，约 10 秒）。
+
+- 预先挑好 8 处「改坏了功能一定出问题」的地方：上午峰时窗口少一小时、把周六当工作日、
+  月历第一天错一格、节假日不打星号、台账忽略每条自己的复核周期、尾鳍不再摆动……
+- 每一刀：改源码 → 跑**对应那一组**测试 → 不管跑成什么样都立刻换回原文，换完再核一遍字节
+- 有漏网的就退出 1，并说「要么补测试，要么把这刀删掉（说明它其实不影响功能）」
+
+**第一版就抓到一处真空档。** 尾鳍那段原本是 `for offset, suffix in enumerate(tail)`，
+改成 `tail[:2]` 只拼两行——尾鳍向下的那一帧会少一截，可画面看起来仍然是条鲸鱼，
+原来的测试只比较「三种姿势的画面互不相同」，照样全绿。
+
+现在补了一条逐行核对的测试（`test_every_tail_row_is_applied`），对着 `TAILS` 一行行验，
+8 刀全部被抓。脚本自己也有 13 项测试盯着：锚点失效要报「过期」而不是静默跳过、
+测试跑到一半炸了也必须把源码放回去——这类工具一旦悄悄失灵，比没有它更糟。
 
 `make doctor` 还多看一眼：`assets/` 里那五张对照图是不是比 `index.html` 旧。
 旧了会提示跑 `make assets` 重拍——不然改了主页、图还是老样子，没人会记得。
@@ -489,6 +513,7 @@ python3 bin/peak.py --model flash   # 元 / 百万 tokens，连「现在」那�
 - [x] ~~把这一整套测试接进 CI~~ workflow 和 Makefile 都写好了，**但还没 push，所以一次都没真跑过**
 - [x] ~~让 `make help` 真的靠谱：每个能敲的目标都得有说明~~ 发现 `check-holidays` 没进 `.PHONY`、`clean` 没有说明；补上，并加了 3 项测试盯住「`.PHONY` / 说明 / `make help` 输出」三者一致
 - [x] ~~给峰谷计算器加个整月日历，一眼看出哪几天要早起~~ 加了 `--month`（`make month`）：橙色＝有峰时、绿色＝全天半价、`*` 假日、`+` 调休补班，顺带算出这个月的全价小时数（带 13 项测试）
+- [x] ~~把「改坏 → 测试必须红」这件事自动化~~ 做了 `make mutate`：8 刀固定的坏版本，逐刀改坏、跑测试、还原；第一版就抓到「尾鳍少拼一行」的真空档，补了测试，现在 8 刀全中
 - [ ] push 之后看第一遍 CI 的结果——本地绿不代表线上绿（Python 版本已经本地验过 3.12；浏览器和 Go/Rust 的线上版本还没 = 未知）
 - [x] ~~把主人发来的两套冬装画进主页~~ 第六套「毛边冬大衣」、第七套「鲸鱼帽冬装」做好了，见上面（`assets/outfits.png` 一起换成了七套）
 - [x] ~~给最早的 `bin/whale.py` 补测试~~ 补了 27 项——它是家里唯一一个裸奔的工具，现在不是了

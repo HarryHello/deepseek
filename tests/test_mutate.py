@@ -1,0 +1,117 @@
+#!/usr/bin/env python3
+"""变异测试脚本自己的测试。
+
+`bin/mutate.py` 靠「锚点」定位要改的那段源码，锚点一旦对不上，
+它有可能一声不响地什么都不改却报告「全抓得住」——那比没有这个脚本更糟。
+所以这里盯着四件事：锚点还在不在、还原干不干净、判定会不会反、命令行通不通。
+
+跑法（在仓库根目录）:
+    python3 -m unittest tests.test_mutate -v
+"""
+
+from __future__ import annotations
+
+import pathlib
+import subprocess
+import sys
+import unittest
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "bin"))
+
+import mutate  # noqa: E402
+
+
+class TestMutationTable(unittest.TestCase):
+    def test_ids_are_unique(self):
+        ids = [m["id"] for m in mutate.MUTATIONS]
+        self.assertEqual(len(ids), len(set(ids)), f"有重名的刀：{ids}")
+
+    def test_anchors_still_match_the_source(self):
+        """源码一改，锚点就会对不上；对不上的刀必须被点名，而不是静默跳过。"""
+        self.assertEqual(mutate.check_all(), [], "有锚点过期了，去改 bin/mutate.py")
+
+    def test_every_mutation_actually_changes_something(self):
+        for m in mutate.MUTATIONS:
+            with self.subTest(id=m["id"]):
+                self.assertNotEqual(m["old"], m["new"])
+                self.assertTrue(m["tests"], "没指定拿哪组测试来验")
+
+    def test_target_files_exist(self):
+        for m in mutate.MUTATIONS:
+            with self.subTest(id=m["id"]):
+                self.assertTrue((ROOT / m["file"]).is_file(), m["file"])
+
+
+class TestEvaluate(unittest.TestCase):
+    """判定逻辑本身：测试挂了才是「抓住」，测试全过就是「漏了」。"""
+
+    def pick(self):
+        return next(m for m in mutate.MUTATIONS if m["id"] == "peak-window-hours")
+
+    def test_failing_tests_mean_caught(self):
+        self.assertEqual(mutate.evaluate(self.pick(), runner=lambda _mods: False),
+                         mutate.CAUGHT)
+
+    def test_passing_tests_mean_survived(self):
+        self.assertEqual(mutate.evaluate(self.pick(), runner=lambda _mods: True),
+                         mutate.SURVIVED)
+
+    def test_missing_anchor_is_reported_not_ignored(self):
+        fake = {"id": "nope", "file": "bin/peak.py", "old": "这段源码不存在",
+                "new": "x", "tests": ["tests.test_peak"], "why": ""}
+        self.assertEqual(mutate.evaluate(fake), mutate.STALE)
+
+    def test_source_is_restored_even_if_the_runner_explodes(self):
+        path = ROOT / "bin" / "peak.py"
+        before = path.read_text(encoding="utf-8")
+
+        def boom(_mods):
+            raise RuntimeError("测试跑一半炸了")
+
+        with self.assertRaises(RuntimeError):
+            mutate.evaluate(self.pick(), runner=boom)
+        self.assertEqual(path.read_text(encoding="utf-8"), before, "原文没放回去")
+
+    def test_source_is_restored_after_a_normal_run(self):
+        path = ROOT / "bin" / "peak.py"
+        before = path.read_text(encoding="utf-8")
+        mutate.evaluate(self.pick(), runner=lambda _mods: True)
+        self.assertEqual(path.read_text(encoding="utf-8"), before)
+
+
+class TestCommandLine(unittest.TestCase):
+    def run_cli(self, *args: str) -> subprocess.CompletedProcess:
+        return subprocess.run(
+            [sys.executable, str(ROOT / "bin" / "mutate.py"), *args],
+            cwd=ROOT, capture_output=True, text=True, timeout=600,
+        )
+
+    def test_list_names_every_mutation(self):
+        got = self.run_cli("--list")
+        self.assertEqual(got.returncode, 0, got.stderr)
+        for m in mutate.MUTATIONS:
+            self.assertIn(m["id"], got.stdout)
+
+    def test_check_passes_on_a_clean_tree(self):
+        got = self.run_cli("--check")
+        self.assertEqual(got.returncode, 0, got.stdout + got.stderr)
+        self.assertIn("锚点", got.stdout)
+
+    def test_unknown_id_is_rejected(self):
+        got = self.run_cli("--only", "no-such-knife")
+        self.assertNotEqual(got.returncode, 0)
+        self.assertIn("没有这一刀", got.stdout + got.stderr)
+
+    def test_one_real_mutation_end_to_end(self):
+        """真跑一刀：改文件 → 跑测试 → 还原，全程走子进程。"""
+        path = ROOT / "bin" / "whale.py"
+        before = path.read_text(encoding="utf-8")
+        got = self.run_cli("--only", "whale-tail-truncated")
+        self.assertEqual(got.returncode, 0, got.stdout + got.stderr)
+        self.assertIn("抓住", got.stdout)
+        self.assertEqual(path.read_text(encoding="utf-8"), before)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
