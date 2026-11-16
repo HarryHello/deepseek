@@ -1183,12 +1183,20 @@
   // ---------------- 恢复上次的存档 ----------------
   var saved = load();
   if (typeof saved.rice === 'number' && saved.rice > 0) {
-    rice = saved.rice;
+    // 存档可能是旧版本留下的、也可能被人手改过：取整、封顶，别让页面显示 3.7 碗
+    rice = Math.min(Math.floor(saved.rice), 9999);
     countEl.textContent = rice;
   }
-  applyOutfit(typeof saved.outfit === 'number'
-    ? saved.outfit
-    : OUTFITS.indexOf(defaultOutfitFor(new Date().getMonth())));
+  // 衣服编号同理：越界或者不是整数时，applyOutfit 会算出 undefined，
+  // 页面上就出现「穿着：」后面空着、data-outfit="undefined"。
+  // 这种情况宁可当作没有存档，回到季节默认。
+  var savedOutfit = saved.outfit;
+  var restoreOutfit = (
+    typeof savedOutfit === 'number' &&
+    Math.floor(savedOutfit) === savedOutfit &&
+    savedOutfit >= 0 && savedOutfit < OUTFITS.length
+  ) ? savedOutfit : OUTFITS.indexOf(defaultOutfitFor(new Date().getMonth()));
+  applyOutfit(restoreOutfit);
 })();
 </script>
 </body>

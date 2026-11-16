@@ -38,8 +38,13 @@ def find_chrome() -> str | None:
 
 
 def run_script(chrome: str, script: str, *, page: pathlib.Path = HTML,
-               budget: int = 4000, size: str = "900,1000") -> dict:
-    """在无头浏览器里打开页面，跑一段往 `out` 里塞东西的脚本，拿回 JSON。"""
+               budget: int = 4000, size: str = "900,1000",
+               head_script: str | None = None) -> dict:
+    """在无头浏览器里打开页面，跑一段往 `out` 里塞东西的脚本，拿回 JSON。
+
+    `head_script` 会被塞进 `<head>`，赶在主页自己的脚本之前执行——
+    想模拟「上次已经存过档」这种状态，就得赶在这个点写 localStorage。
+    """
     probe = (
         "<script>\n(function(){\nvar out = {};\n" + script +
         "\nvar pre = document.createElement('pre'); pre.id = 'PROBE';"
@@ -47,8 +52,10 @@ def run_script(chrome: str, script: str, *, page: pathlib.Path = HTML,
     )
     with tempfile.TemporaryDirectory(prefix="browser-case-") as tmp:
         target = pathlib.Path(tmp) / "page.html"
-        target.write_text(page.read_text(encoding="utf-8").replace("</body>", probe + "</body>"),
-                          encoding="utf-8")
+        html = page.read_text(encoding="utf-8")
+        if head_script:
+            html = html.replace("</head>", f"<script>{head_script}</script></head>", 1)
+        target.write_text(html.replace("</body>", probe + "</body>"), encoding="utf-8")
         got = subprocess.run(
             [chrome, "--headless=new", "--disable-gpu", "--hide-scrollbars",
              f"--window-size={size}", f"--virtual-time-budget={budget}",

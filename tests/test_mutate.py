@@ -20,6 +20,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "bin"))
 
 import mutate  # noqa: E402
+from test_code_hygiene import NEEDS_EXTERNAL  # noqa: E402
 
 
 class TestMutationTable(unittest.TestCase):
@@ -36,6 +37,16 @@ class TestMutationTable(unittest.TestCase):
             with self.subTest(id=m["id"]):
                 self.assertNotEqual(m["old"], m["new"])
                 self.assertTrue(m["tests"], "没指定拿哪组测试来验")
+
+    def test_no_knife_needs_an_external_toolchain(self):
+        """一刀要跑一组测试；那组测试要是需要 Chrome / go / rustc，
+        没装的机器上会整组跳过，于是「没抓住」——报的是假警。"""
+        bad = []
+        for m in mutate.MUTATIONS:
+            for module in m["tests"]:
+                if module.split(".")[-1] in NEEDS_EXTERNAL:
+                    bad.append(f"{m['id']} → {module}")
+        self.assertEqual(bad, [], f"这些刀依赖外部工具链：{bad}")
 
     def test_target_files_exist(self):
         for m in mutate.MUTATIONS:

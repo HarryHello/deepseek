@@ -278,6 +278,63 @@ for (var m = 0; m < 12; m++) out.months[m] = window.whaleOutfit.defaultOutfitFor
             self.assertIn(name, outfits, f"季节默认衣服 {name} 不在主页里")
 
 
+class TestSavedState(unittest.TestCase):
+    """存档：刷新以后米饭和衣服还在——存档坏掉的时候也不能把页面搞坏。"""
+
+    def run_saved(self, seed: str) -> dict:
+        chrome = find_chrome()
+        if chrome is None:
+            raise unittest.SkipTest("没找到浏览器，跳过存档探针")
+        return run_script(
+            chrome,
+            "out.label = document.getElementById('outfit-name').textContent;"
+            "out.outfit = document.getElementById('chara').getAttribute('data-outfit');"
+            "out.rice = document.getElementById('count').textContent;",
+            head_script="try{localStorage.setItem('whale-home',"
+                        f"{json.dumps(seed)}"
+                        ");}catch(e){}",
+        )
+
+    def seasonal_default(self) -> str:
+        month = datetime.now().month
+        if month in (11, 12, 1, 2):
+            return "winter"
+        if month in (6, 7, 8):
+            return "sailor"
+        return "maid"
+
+    def test_saved_state_is_restored(self):
+        got = self.run_saved('{"rice":7,"outfit":5}')
+        self.assertEqual(got["rice"], "7")
+        self.assertEqual(got["outfit"], "winter")
+        self.assertEqual(got["label"], "毛边冬大衣")
+
+    def test_out_of_range_outfit_falls_back_to_season(self):
+        """旧版本可能存过更大的编号；越界时不该随机穿一件。"""
+        got = self.run_saved('{"outfit":99}')
+        self.assertEqual(got["outfit"], self.seasonal_default())
+
+    def test_fractional_outfit_does_not_render_undefined(self):
+        """2.7 这种编号会让 applyOutfit 算出 undefined，页面上就空着——必须兜住。"""
+        got = self.run_saved('{"outfit":2.7}')
+        self.assertNotEqual(got["outfit"], "undefined")
+        self.assertTrue(got["label"], "衣服名不该是空的")
+        self.assertEqual(got["outfit"], self.seasonal_default())
+
+    def test_fractional_rice_is_floored(self):
+        got = self.run_saved('{"rice":3.7}')
+        self.assertEqual(got["rice"], "3")
+
+    def test_negative_rice_is_ignored(self):
+        got = self.run_saved('{"rice":-5}')
+        self.assertEqual(got["rice"], "0")
+
+    def test_broken_json_is_ignored(self):
+        got = self.run_saved("not-json")
+        self.assertEqual(got["rice"], "0")
+        self.assertEqual(got["outfit"], self.seasonal_default())
+
+
 class TestOutfitRendering(unittest.TestCase):
     """换装的显隐规则，光看 CSS 文本不够，得让真浏览器算一遍 computedStyle。"""
 

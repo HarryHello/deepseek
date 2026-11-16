@@ -39,13 +39,13 @@
 | `tests/test_peak.py` | 峰谷计算器的测试（44 项） |
 | `tests/test_peak_go.py` | Go / Python 对拍（5 项，没装 go 就跳过） |
 | `tests/test_peak_rs.py` | Rust / Python 对拍（6 项，含 Rust 自带单元测试，没装 rustc 就跳过） |
-| `tests/test_home_peak.py` | 主页峰谷小挂件 + 响应式：清单一致性、同步工具、年份覆盖、JS / Python 对拍、六种视口、换装显隐与季节默认、谷时理由（13 项） |
+| `tests/test_home_peak.py` | 主页峰谷小挂件 + 响应式：清单一致性、同步工具、年份覆盖、JS / Python 对拍、六种视口、换装显隐与季节默认、谷时理由、存档容错（19 项） |
 | `tests/test_home_outfits.py` | 换装一致性：JS 清单 / SVG 分组 / CSS 显隐 / overlay 默认隐藏 / README 顺序（9 项） |
 | `tests/test_readme_claims.py` | README 里每个数字的验证（10 项） |
 | `tests/test_ci_config.py` | CI 与 Makefile 的一致性（8 项） |
 | `tests/test_facts.py` | 事实台账（20 项） |
 | `tests/test_code_hygiene.py` | 代码卫生检查 + `make help` 完整性（11 项） |
-| `tests/test_mutate.py` | 变异测试脚本自己的测试：锚点、还原、判定、命令行（13 项） |
+| `tests/test_mutate.py` | 变异测试脚本自己的测试：锚点、还原、判定、命令行、不许依赖外部工具链（14 项） |
 | `tests/peak_cases.py` | 对拍共用的时间点清单与比较逻辑 |
 | `tests/browser_cases.py` | 浏览器测试的公共小工具（找 Chrome、跑探针） |
 | `tests/test_a11y.py` | 无障碍检查（10 项） |
@@ -82,6 +82,13 @@ open index.html
 
 米饭碗数和当前这身衣服会存进 `localStorage`，刷新以后还在。
 （浏览器要是禁了存储，人家会安安静静地用默认值，不会报错给你看。）
+
+存档也会坏——别人手改过、或者旧版本留下的编号。2026-11-16 补了一轮兜底：
+衣服编号越界（当年有 7 套，以后要是变成 9 套又改回来）、或者根本不是整数（`2.7`）时，
+旧代码会算出 `undefined`，页面上就成了「穿着：」后面空着；现在一律回退到季节默认。
+米饭碗数也是：先取整再封顶，不会出现「3.7 碗」。
+`tests/test_home_peak.py` 里 `TestSavedState` 的 6 项测试会先往 `localStorage` 塞坏数据，
+再开页面看渲染结果——把兜底改回去，其中 3 项立刻红。
 
 表情是纯 CSS 切换的（`mood-normal` / `mood-happy` / `mood-shy` / `mood-angry` / `mood-sleepy` / `mood-cry`），
 想加新表情只要再补一组五官就行——顺便记得把 z 或者眼泪这类装饰放在头发轮廓**外面**，
@@ -235,7 +242,7 @@ make facts       # 看外部事实台账：谁该复核了
 make help        # 就这几个命令
 ```
 
-目前 194 项，按文件分：
+目前 201 项，按文件分：
 
 | 测试文件 | 项数 | 管什么 |
 | --- | --- | --- |
@@ -244,13 +251,13 @@ make help        # 就这几个命令
 | `test_peak.py` | 44 | 峰谷计算器的边界、节假日、调休、跨时区、价格表对齐、整月日历排版 |
 | `test_peak_go.py` | 5 | Go 对拍 + `gofmt` / `go vet` |
 | `test_peak_rs.py` | 7 | Rust 对拍、单元测试、零 warning、不许引入外部 crate |
-| `test_home_peak.py` | 13 | 主页挂件 + 响应式：清单一致性、同步工具、年份覆盖、JS / Python 对拍、六种视口不许裁切、换装显隐与季节默认、谷时理由 |
+| `test_home_peak.py` | 19 | 主页挂件 + 响应式：清单一致性、同步工具、年份覆盖、JS / Python 对拍、六种视口不许裁切、换装显隐与季节默认、谷时理由、存档容错 |
 | `test_home_outfits.py` | 9 | 换装一致性：JS 清单 / SVG 分组 / CSS 显隐 / overlay 默认隐藏 / README 顺序 |
 | `test_facts.py` | 20 | 事实台账：格式、过期状态机、**以及台账与代码是否一致** |
 | `test_ci_config.py` | 8 | CI 里 `make` 的目标在 Makefile 里真实存在 |
 | `test_code_hygiene.py` | 11 | 代码卫生：未使用的 import、编译、测试覆盖、README 链接、写死的过期日期；`make help` 与 `.PHONY` 必须对得上 |
 | `test_readme_claims.py` | 10 | README 里的数字必须是真的：测试项数、表情数、衣服数、对拍点数、尺寸数 |
-| `test_mutate.py` | 13 | 变异测试脚本本身：锚点有没有过期、改完能不能还原、判定会不会反、命令行通不通 |
+| `test_mutate.py` | 14 | 变异测试脚本本身：锚点有没有过期、改完能不能还原、判定会不会反、命令行通不通、刀不许依赖外部工具链 |
 | `test_a11y.py` | 10 | 无障碍：可读名称、快捷键声明、live region、装饰层、焦点圈、Tab 顺序 |
 
 ### 代码卫生
@@ -513,6 +520,7 @@ python3 bin/peak.py --model flash   # 元 / 百万 tokens，连「现在」那�
 - [x] ~~把这一整套测试接进 CI~~ workflow 和 Makefile 都写好了，**但还没 push，所以一次都没真跑过**
 - [x] ~~让 `make help` 真的靠谱：每个能敲的目标都得有说明~~ 发现 `check-holidays` 没进 `.PHONY`、`clean` 没有说明；补上，并加了 3 项测试盯住「`.PHONY` / 说明 / `make help` 输出」三者一致
 - [x] ~~给峰谷计算器加个整月日历，一眼看出哪几天要早起~~ 加了 `--month`（`make month`）：橙色＝有峰时、绿色＝全天半价、`*` 假日、`+` 调休补班，顺带算出这个月的全价小时数（带 13 项测试）
+- [x] ~~给存档加容错：坏掉的存档不能把页面搞坏~~ 发现 `{"outfit":2.7}` 会让页面显示 `data-outfit="undefined"`、`{"outfit":99}` 会随机穿一件；改成越界/非整数一律回退季节默认，米饭取整封顶（带 6 项浏览器测试）
 - [x] ~~把「改坏 → 测试必须红」这件事自动化~~ 做了 `make mutate`：8 刀固定的坏版本，逐刀改坏、跑测试、还原；第一版就抓到「尾鳍少拼一行」的真空档，补了测试，现在 8 刀全中
 - [ ] push 之后看第一遍 CI 的结果——本地绿不代表线上绿（Python 版本已经本地验过 3.12；浏览器和 Go/Rust 的线上版本还没 = 未知）
 - [x] ~~把主人发来的两套冬装画进主页~~ 第六套「毛边冬大衣」、第七套「鲸鱼帽冬装」做好了，见上面（`assets/outfits.png` 一起换成了七套）
