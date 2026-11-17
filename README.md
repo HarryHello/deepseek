@@ -39,7 +39,7 @@
 | `tests/test_peak.py` | 峰谷计算器的测试（44 项） |
 | `tests/test_peak_go.py` | Go / Python 对拍（5 项，没装 go 就跳过） |
 | `tests/test_peak_rs.py` | Rust / Python 对拍（6 项，含 Rust 自带单元测试，没装 rustc 就跳过） |
-| `tests/test_home_peak.py` | 主页峰谷小挂件 + 响应式：清单一致性、同步工具、年份覆盖、JS / Python 对拍、六种视口、换装显隐与季节默认、谷时理由、存档容错（19 项） |
+| `tests/test_home_peak.py` | 主页峰谷小挂件 + 响应式 + 交互：清单一致性、同步工具、年份覆盖、JS / Python 对拍、六种视口、换装显隐与季节默认、谷时理由、存档容错、按钮与快捷键（25 项） |
 | `tests/test_home_outfits.py` | 换装一致性：JS 清单 / SVG 分组 / CSS 显隐 / overlay 默认隐藏 / README 顺序（9 项） |
 | `tests/test_readme_claims.py` | README 里每个数字的验证（10 项） |
 | `tests/test_ci_config.py` | CI 与 Makefile 的一致性（8 项） |
@@ -79,6 +79,8 @@ open index.html
 - 连点标题三下 —— 主人自己试试看，人家不说
 
 按钮后面那个小方块就是键盘按键，按 `1`/`2`/`3`/`4` 跟点按钮走的是同一条路径，不用重复写逻辑。
+这条路 2026-11-17 补了测试：真的点按钮、真的派发 `keydown`，再看计数、表情、衣服和 `localStorage`
+里的存档有没有跟着变——顺手确认了 Ctrl/Cmd + 数字不会被吃掉（那是浏览器自己的快捷键）。
 
 米饭碗数和当前这身衣服会存进 `localStorage`，刷新以后还在。
 （浏览器要是禁了存储，人家会安安静静地用默认值，不会报错给你看。）
@@ -242,7 +244,7 @@ make facts       # 看外部事实台账：谁该复核了
 make help        # 就这几个命令
 ```
 
-目前 201 项，按文件分：
+目前 207 项，按文件分：
 
 | 测试文件 | 项数 | 管什么 |
 | --- | --- | --- |
@@ -251,7 +253,7 @@ make help        # 就这几个命令
 | `test_peak.py` | 44 | 峰谷计算器的边界、节假日、调休、跨时区、价格表对齐、整月日历排版 |
 | `test_peak_go.py` | 5 | Go 对拍 + `gofmt` / `go vet` |
 | `test_peak_rs.py` | 7 | Rust 对拍、单元测试、零 warning、不许引入外部 crate |
-| `test_home_peak.py` | 19 | 主页挂件 + 响应式：清单一致性、同步工具、年份覆盖、JS / Python 对拍、六种视口不许裁切、换装显隐与季节默认、谷时理由、存档容错 |
+| `test_home_peak.py` | 25 | 主页挂件 + 响应式 + 交互：清单一致性、同步工具、年份覆盖、JS / Python 对拍、六种视口不许裁切、换装显隐与季节默认、谷时理由、存档容错、按钮与快捷键真的连上了 |
 | `test_home_outfits.py` | 9 | 换装一致性：JS 清单 / SVG 分组 / CSS 显隐 / overlay 默认隐藏 / README 顺序 |
 | `test_facts.py` | 20 | 事实台账：格式、过期状态机、**以及台账与代码是否一致** |
 | `test_ci_config.py` | 8 | CI 里 `make` 的目标在 Makefile 里真实存在 |
@@ -520,6 +522,7 @@ python3 bin/peak.py --model flash   # 元 / 百万 tokens，连「现在」那�
 - [x] ~~把这一整套测试接进 CI~~ workflow 和 Makefile 都写好了，**但还没 push，所以一次都没真跑过**
 - [x] ~~让 `make help` 真的靠谱：每个能敲的目标都得有说明~~ 发现 `check-holidays` 没进 `.PHONY`、`clean` 没有说明；补上，并加了 3 项测试盯住「`.PHONY` / 说明 / `make help` 输出」三者一致
 - [x] ~~给峰谷计算器加个整月日历，一眼看出哪几天要早起~~ 加了 `--month`（`make month`）：橙色＝有峰时、绿色＝全天半价、`*` 假日、`+` 调休补班，顺带算出这个月的全价小时数（带 13 项测试）
+- [x] ~~按钮和快捷键到底连没连上，得让浏览器自己按一遍~~ 真的点、真的派发 `keydown`：计数、表情、换装、存档、连点标题三下的彩蛋，6 项测试；把 `save()` 删掉、把 `1` 键改接到摸头、去掉修饰键判断、关掉彩蛋，四种改坏都被抓住
 - [x] ~~给存档加容错：坏掉的存档不能把页面搞坏~~ 发现 `{"outfit":2.7}` 会让页面显示 `data-outfit="undefined"`、`{"outfit":99}` 会随机穿一件；改成越界/非整数一律回退季节默认，米饭取整封顶（带 6 项浏览器测试）
 - [x] ~~把「改坏 → 测试必须红」这件事自动化~~ 做了 `make mutate`：8 刀固定的坏版本，逐刀改坏、跑测试、还原；第一版就抓到「尾鳍少拼一行」的真空档，补了测试，现在 8 刀全中
 - [ ] push 之后看第一遍 CI 的结果——本地绿不代表线上绿（Python 版本已经本地验过 3.12；浏览器和 Go/Rust 的线上版本还没 = 未知）

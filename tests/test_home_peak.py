@@ -335,6 +335,78 @@ class TestSavedState(unittest.TestCase):
         self.assertEqual(got["outfit"], self.seasonal_default())
 
 
+class TestInteractions(unittest.TestCase):
+    """按钮和快捷键真的连到了东西上——包括顺手把存档写下去。"""
+
+    def probe(self, script: str) -> dict:
+        chrome = find_chrome()
+        if chrome is None:
+            raise unittest.SkipTest("没找到浏览器，跳过交互探针")
+        return run_script(chrome, script)
+
+    def test_feed_click_counts_and_saves(self):
+        got = self.probe("""
+document.getElementById('feed').click();
+out.rice = document.getElementById('count').textContent;
+out.saved = JSON.parse(localStorage.getItem('whale-home') || '{}');
+out.mood = document.getElementById('chara').className.baseVal;
+""")
+        self.assertEqual(got["rice"], "1")
+        self.assertEqual(got["saved"].get("rice"), 1, "点了喂饭却没存档")
+        self.assertIn("mood-happy", got["mood"])
+
+    def test_keyboard_one_takes_the_same_path(self):
+        """按 1 和点按钮必须是同一条路：计数、台词、存档一个都不能少。"""
+        got = self.probe("""
+window.dispatchEvent(new KeyboardEvent('keydown', {key: '1'}));
+out.rice = document.getElementById('count').textContent;
+out.saved = JSON.parse(localStorage.getItem('whale-home') || '{}');
+""")
+        self.assertEqual(got["rice"], "1")
+        self.assertEqual(got["saved"].get("rice"), 1, "快捷键没有走存档那条路")
+
+    def test_keyboard_ignores_modifier_combos(self):
+        """Ctrl/Cmd + 1 是浏览器自己的快捷键，不该被吃掉。"""
+        got = self.probe("""
+window.dispatchEvent(new KeyboardEvent('keydown', {key: '1', ctrlKey: true}));
+window.dispatchEvent(new KeyboardEvent('keydown', {key: '1', metaKey: true}));
+out.rice = document.getElementById('count').textContent;
+""")
+        self.assertEqual(got["rice"], "0")
+
+    def test_dress_click_changes_outfit_and_saves(self):
+        got = self.probe("""
+var chara = document.getElementById('chara');
+out.before = chara.getAttribute('data-outfit');
+document.getElementById('dress').click();
+out.after = chara.getAttribute('data-outfit');
+out.label = document.getElementById('outfit-name').textContent;
+out.saved = JSON.parse(localStorage.getItem('whale-home') || '{}');
+""")
+        self.assertNotEqual(got["after"], got["before"], "换了衣服但画面没变")
+        self.assertTrue(got["label"], "衣服名字空着")
+        self.assertIsInstance(got["saved"].get("outfit"), int, "换了衣服却没存档")
+        self.assertNotEqual(got["saved"].get("outfit"), got["before"])
+
+    def test_sleep_click_sets_the_sleepy_face(self):
+        got = self.probe("""
+document.getElementById('sleep').click();
+out.mood = document.getElementById('chara').className.baseVal;
+""")
+        self.assertIn("mood-sleepy", got["mood"])
+
+    def test_triple_click_title_gets_angry(self):
+        """说人家胖？连点标题三下就知道了（README 里故意没说是啥）。"""
+        got = self.probe("""
+var t = document.getElementById('title');
+t.click(); t.click(); t.click();
+out.mood = document.getElementById('chara').className.baseVal;
+out.line = document.getElementById('line').textContent;
+""")
+        self.assertIn("mood-angry", got["mood"])
+        self.assertIn("胖", got["line"])
+
+
 class TestOutfitRendering(unittest.TestCase):
     """换装的显隐规则，光看 CSS 文本不够，得让真浏览器算一遍 computedStyle。"""
 
