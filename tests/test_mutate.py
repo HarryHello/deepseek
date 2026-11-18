@@ -18,6 +18,7 @@ import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "bin"))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 import mutate  # noqa: E402
 from test_code_hygiene import NEEDS_EXTERNAL  # noqa: E402
@@ -83,6 +84,16 @@ class TestEvaluate(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             mutate.evaluate(self.pick(), runner=boom)
         self.assertEqual(path.read_text(encoding="utf-8"), before, "原文没放回去")
+
+    def test_modification_time_is_restored_too(self):
+        """`make doctor` 靠 mtime 判断对照图过期；变异测试不该把主页摸新。
+
+        2026-11-17 体检就因为这个喊过一次「图过期了」，其实内容一字没变。
+        """
+        path = ROOT / "bin" / "peak.py"
+        before = path.stat().st_mtime_ns
+        mutate.evaluate(self.pick(), runner=lambda _mods: True)
+        self.assertEqual(path.stat().st_mtime_ns, before)
 
     def test_source_is_restored_after_a_normal_run(self):
         path = ROOT / "bin" / "peak.py"

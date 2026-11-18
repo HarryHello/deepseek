@@ -19,6 +19,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -129,12 +130,16 @@ def evaluate(mutation: dict, runner=tests_pass) -> str:
     hits = original.count(mutation["old"])
     if hits != 1:
         return STALE
+    stat = path.stat()
     try:
         path.write_text(original.replace(mutation["old"], mutation["new"], 1), encoding="utf-8")
         passed = runner(mutation["tests"])
     finally:
         # 不管测试怎么炸，原文一定要放回去；放完再核一遍
         path.write_text(original, encoding="utf-8")
+        # 连修改时间一起还原：`make doctor` 靠 mtime 判断对照图有没有过期，
+        # 要是这里把 index.html 摸新了，体检就会天天喊「图过期了」。
+        os.utime(path, ns=(stat.st_atime_ns, stat.st_mtime_ns))
     if path.read_text(encoding="utf-8") != original:
         raise SystemExit(f"{mutation['file']} 没还原干净，快去看一眼！")
     return SURVIVED if passed else CAUGHT

@@ -33,6 +33,7 @@
 | `bin/peakgo/` | 同一套规则的 Go 实现，专门用来跟上面那份对拍 |
 | `bin/peakrs/` | 同一套规则的 Rust 实现（只用 std，不依赖任何 crate） |
 | `bin/mutate.py` | 变异测试：故意改坏几处源码，确认测试真的会红（`make mutate`） |
+| `bin/asset_check.py` | 检查 `assets/` 里的对照图是不是比主页旧（`make doctor` 会顺手跑） |
 | `data/cn-holidays.txt` | 中国法定节假日 / 调休上班日（2026–2027，每年要更新） |
 | `tests/test_whale.py` | 终端鲸鱼的测试（28 项） |
 | `tests/test_whale_cli.py` | 小助手的测试（16 项） |
@@ -43,9 +44,10 @@
 | `tests/test_home_outfits.py` | 换装一致性：JS 清单 / SVG 分组 / CSS 显隐 / overlay 默认隐藏 / README 顺序（9 项） |
 | `tests/test_readme_claims.py` | README 里每个数字的验证（10 项） |
 | `tests/test_ci_config.py` | CI 与 Makefile 的一致性（8 项） |
+| `tests/test_asset_check.py` | 对照图过期检查：谁比谁新、缺图不算过期、提示里要有文件名（9 项） |
 | `tests/test_facts.py` | 事实台账（20 项） |
 | `tests/test_code_hygiene.py` | 代码卫生检查 + `make help` 完整性（11 项） |
-| `tests/test_mutate.py` | 变异测试脚本自己的测试：锚点、还原、判定、命令行、不许依赖外部工具链（14 项） |
+| `tests/test_mutate.py` | 变异测试脚本自己的测试：锚点、还原、判定、命令行、不许依赖外部工具链、mtime 也要还原（15 项） |
 | `tests/peak_cases.py` | 对拍共用的时间点清单与比较逻辑 |
 | `tests/browser_cases.py` | 浏览器测试的公共小工具（找 Chrome、跑探针） |
 | `tests/test_a11y.py` | 无障碍检查（10 项） |
@@ -244,7 +246,7 @@ make facts       # 看外部事实台账：谁该复核了
 make help        # 就这几个命令
 ```
 
-目前 207 项，按文件分：
+目前 217 项，按文件分：
 
 | 测试文件 | 项数 | 管什么 |
 | --- | --- | --- |
@@ -257,9 +259,10 @@ make help        # 就这几个命令
 | `test_home_outfits.py` | 9 | 换装一致性：JS 清单 / SVG 分组 / CSS 显隐 / overlay 默认隐藏 / README 顺序 |
 | `test_facts.py` | 20 | 事实台账：格式、过期状态机、**以及台账与代码是否一致** |
 | `test_ci_config.py` | 8 | CI 里 `make` 的目标在 Makefile 里真实存在 |
+| `test_asset_check.py` | 9 | 对照图过期检查：主页更新才报、缺图不报、同一秒不报、提示里点得出文件名 |
 | `test_code_hygiene.py` | 11 | 代码卫生：未使用的 import、编译、测试覆盖、README 链接、写死的过期日期；`make help` 与 `.PHONY` 必须对得上 |
 | `test_readme_claims.py` | 10 | README 里的数字必须是真的：测试项数、表情数、衣服数、对拍点数、尺寸数 |
-| `test_mutate.py` | 14 | 变异测试脚本本身：锚点有没有过期、改完能不能还原、判定会不会反、命令行通不通、刀不许依赖外部工具链 |
+| `test_mutate.py` | 15 | 变异测试脚本本身：锚点有没有过期、改完能不能还原（连 mtime 一起）、判定会不会反、命令行通不通、刀不许依赖外部工具链 |
 | `test_a11y.py` | 10 | 无障碍：可读名称、快捷键声明、live region、装饰层、焦点圈、Tab 顺序 |
 
 ### 代码卫生
@@ -296,8 +299,15 @@ make help        # 就这几个命令
 原来的测试只比较「三种姿势的画面互不相同」，照样全绿。
 
 现在补了一条逐行核对的测试（`test_every_tail_row_is_applied`），对着 `TAILS` 一行行验，
-8 刀全部被抓。脚本自己也有 13 项测试盯着：锚点失效要报「过期」而不是静默跳过、
+8 刀全部被抓。脚本自己也有 15 项测试盯着：锚点失效要报「过期」而不是静默跳过、
 测试跑到一半炸了也必须把源码放回去——这类工具一旦悄悄失灵，比没有它更糟。
+
+2026-11-18 修了它的一个副作用：还原源码时只写回内容，**mtime 会变新**，
+而 `make doctor` 正好靠 mtime 判断「对照图是不是比主页旧」，于是一整晚都在喊「图过期了」，
+可 `git status` 说主页一个字都没改。现在连 mtime 一起还原，并加了一条测试盯着。
+
+顺手把那个判断从 Makefile 的一行 shell 搬进了 `bin/asset_check.py`：写在 shell 里没法测，
+搬出来以后可以在临时目录里把「主页更新了 / 图更新了 / 同一秒 / 缺图」几种情况摆出来验（9 项）。
 
 `make doctor` 还多看一眼：`assets/` 里那五张对照图是不是比 `index.html` 旧。
 旧了会提示跑 `make assets` 重拍——不然改了主页、图还是老样子，没人会记得。
@@ -522,6 +532,7 @@ python3 bin/peak.py --model flash   # 元 / 百万 tokens，连「现在」那�
 - [x] ~~把这一整套测试接进 CI~~ workflow 和 Makefile 都写好了，**但还没 push，所以一次都没真跑过**
 - [x] ~~让 `make help` 真的靠谱：每个能敲的目标都得有说明~~ 发现 `check-holidays` 没进 `.PHONY`、`clean` 没有说明；补上，并加了 3 项测试盯住「`.PHONY` / 说明 / `make help` 输出」三者一致
 - [x] ~~给峰谷计算器加个整月日历，一眼看出哪几天要早起~~ 加了 `--month`（`make month`）：橙色＝有峰时、绿色＝全天半价、`*` 假日、`+` 调休补班，顺带算出这个月的全价小时数（带 13 项测试）
+- [x] ~~把「对照图过期」那个判断搬出 Makefile，顺便让它不再被变异测试骗~~ `bin/asset_check.py`（9 项测试）；根因是变异测试还原源码时把 mtime 摸新了，现在连 mtime 一起还原
 - [x] ~~按钮和快捷键到底连没连上，得让浏览器自己按一遍~~ 真的点、真的派发 `keydown`：计数、表情、换装、存档、连点标题三下的彩蛋，6 项测试；把 `save()` 删掉、把 `1` 键改接到摸头、去掉修饰键判断、关掉彩蛋，四种改坏都被抓住
 - [x] ~~给存档加容错：坏掉的存档不能把页面搞坏~~ 发现 `{"outfit":2.7}` 会让页面显示 `data-outfit="undefined"`、`{"outfit":99}` 会随机穿一件；改成越界/非整数一律回退季节默认，米饭取整封顶（带 6 项浏览器测试）
 - [x] ~~把「改坏 → 测试必须红」这件事自动化~~ 做了 `make mutate`：8 刀固定的坏版本，逐刀改坏、跑测试、还原；第一版就抓到「尾鳍少拼一行」的真空档，补了测试，现在 8 刀全中

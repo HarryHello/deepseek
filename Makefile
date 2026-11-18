@@ -12,7 +12,8 @@ test:            ## 全部测试（Go / Rust / 浏览器不在的话会自动跳
 test-py:         ## 只跑不需要外部工具链的那部分（go / rustc / 浏览器都不碰）
 	python3 -m unittest tests.test_peak tests.test_whale tests.test_whale_cli \
 	  tests.test_facts tests.test_ci_config tests.test_code_hygiene \
-	  tests.test_readme_claims tests.test_home_outfits tests.test_mutate
+	  tests.test_readme_claims tests.test_home_outfits tests.test_mutate \
+	  tests.test_asset_check
 
 mutate:          ## 变异测试：故意改坏几处源码，看测试抓不抓得住（约 10 秒）
 	python3 bin/mutate.py
@@ -41,11 +42,7 @@ doctor:          ## 一键体检（本地、不联网、不需要 go/rust）：�
 	$(MAKE) test-py
 	@echo ""
 	@echo "体检通过喵：本地这几样都正常。"
-	@stale=$$(for f in assets/outfits.png assets/moods.png assets/gaze.png assets/preview.png assets/responsive.png; do \
-	  [ -f "$$f" ] && [ index.html -nt "$$f" ] && echo "$$f"; done | tr '\n' ' '); \
-	if [ -n "$$stale" ]; then \
-	  echo "提示：主页比这些对照图新，跑 make assets 重拍：$$stale"; \
-	fi
+	@python3 bin/asset_check.py
 
 sync-holidays:   ## 改完 data/cn-holidays.txt 之后，刷掉 index.html 里的内嵌副本
 	python3 bin/sync_holidays.py
