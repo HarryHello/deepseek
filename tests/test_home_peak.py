@@ -407,6 +407,100 @@ out.line = document.getElementById('line').textContent;
         self.assertIn("胖", got["line"])
 
 
+class TestGaze(unittest.TestCase):
+    """视线跟随：眼珠朝主人那边转，但不许转出眼眶。
+
+    动画本身在无头浏览器里跑不完（不产帧），所以测的是那道算术和「有没有真的接上」：
+    指针一动，`window.whaleGaze.target` 就得跟着变。
+    """
+
+    def probe(self, script: str, flags: tuple[str, ...] = ()) -> dict:
+        chrome = find_chrome()
+        if chrome is None:
+            raise unittest.SkipTest("没找到浏览器，跳过视线探针")
+        return run_script(chrome, script, flags=flags)
+
+    def test_looks_right_and_left(self):
+        got = self.probe("""
+var g = window.whaleGaze;
+out.right = g.offset(300, 0);
+out.left = g.offset(-300, 0);
+""")
+        self.assertAlmostEqual(got["right"]["x"], 3.8, places=6)
+        self.assertEqual(got["right"]["y"], 0)
+        self.assertAlmostEqual(got["left"]["x"], -3.8, places=6)
+
+    def test_looks_up_and_down(self):
+        got = self.probe("""
+var g = window.whaleGaze;
+out.down = g.offset(0, 300);
+out.up = g.offset(0, -300);
+""")
+        self.assertAlmostEqual(got["down"]["y"], 3.0, places=6)
+        self.assertAlmostEqual(got["up"]["y"], -3.0, places=6)
+        self.assertEqual(got["down"]["x"], 0)
+
+    def test_nearby_pointer_is_a_gentle_look(self):
+        """离眼睛越近，越往正前方看——免得贴着屏幕时眼珠翻白。"""
+        got = self.probe("""
+var g = window.whaleGaze;
+out.near = g.offset(20, 0);
+out.far = g.offset(400, 0);
+""")
+        self.assertAlmostEqual(got["near"]["x"], 3.8 * 20 / 240, places=6)
+        self.assertGreater(got["far"]["x"], got["near"]["x"])
+
+    def test_pointer_on_the_eye_looks_straight(self):
+        got = self.probe("out.fix = window.whaleGaze.offset(0, 0);")
+        self.assertEqual(got["fix"], {"x": 0, "y": 0})
+
+    def test_never_leaves_the_eye_socket(self):
+        """360 度扫一圈，横向不超过 3.8、纵向不超过 3.0。"""
+        got = self.probe("""
+var g = window.whaleGaze, worst = {x: 0, y: 0};
+for (var i = 0; i < 72; i++) {
+  var a = i * Math.PI * 2 / 72;
+  for (var d = 1; d <= 900; d += 7) {
+    var o = g.offset(Math.cos(a) * d, Math.sin(a) * d);
+    worst.x = Math.max(worst.x, Math.abs(o.x));
+    worst.y = Math.max(worst.y, Math.abs(o.y));
+  }
+}
+out.worst = worst;
+""")
+        self.assertLessEqual(got["worst"]["x"], 3.8 + 1e-9)
+        self.assertLessEqual(got["worst"]["y"], 3.0 + 1e-9)
+        self.assertGreater(got["worst"]["x"], 3.7, "扫了一圈都没转到边上，幅度太小")
+
+    def test_pointer_move_actually_feeds_the_offset(self):
+        got = self.probe("""
+var chara = document.getElementById('chara');
+var box = chara.getBoundingClientRect();
+window.dispatchEvent(new PointerEvent('pointermove', {
+  clientX: box.left + box.width / 2 + 400,
+  clientY: box.top + box.height * 0.44
+}));
+out.target = {x: window.whaleGaze.target.x, y: window.whaleGaze.target.y};
+""")
+        self.assertAlmostEqual(got["target"]["x"], 3.8, places=3)
+        self.assertAlmostEqual(got["target"]["y"], 0, places=3)
+
+    def test_reduced_motion_keeps_the_eyes_still(self):
+        """主人把「减少动态效果」打开时，眼珠就不跟着转了。"""
+        got = self.probe("""
+var chara = document.getElementById('chara');
+var box = chara.getBoundingClientRect();
+window.dispatchEvent(new PointerEvent('pointermove', {
+  clientX: box.left + box.width / 2 + 400,
+  clientY: box.top + box.height * 0.44
+}));
+out.reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+out.target = {x: window.whaleGaze.target.x, y: window.whaleGaze.target.y};
+""", flags=("--force-prefers-reduced-motion",))
+        self.assertTrue(got["reduce"])
+        self.assertEqual(got["target"], {"x": 0, "y": 0})
+
+
 class TestOutfitRendering(unittest.TestCase):
     """换装的显隐规则，光看 CSS 文本不够，得让真浏览器算一遍 computedStyle。"""
 

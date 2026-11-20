@@ -1034,12 +1034,30 @@
     el.click();          // 走和点按钮完全一样的路径，不重复写逻辑
   });
 
-  // 眼珠跟着主人转
+  // 眼珠跟着主人转。
+  // 偏移量单独算成 gazeOffset，跟动画分开：无头浏览器不产帧，动画跑不完，
+  // 但这道算术（方向、远近、上限）可以单独验。window.whaleGaze 给 tests 用。
+  var GAZE_MAX_X = 3.8, GAZE_MAX_Y = 3.0;   // 瞳孔最大偏移，别转出眼眶
+  var GAZE_NEAR = 240;                       // 离得越近，越看向正前方
+  var target = { x: 0, y: 0 };
+
+  function gazeOffset(dx, dy) {
+    var dist = Math.sqrt(dx * dx + dy * dy) || 1;
+    var near = Math.min(1, dist / GAZE_NEAR);
+    return {
+      x: (dx / dist) * GAZE_MAX_X * near,
+      y: (dy / dist) * GAZE_MAX_Y * near
+    };
+  }
+  window.whaleGaze = {
+    offset: gazeOffset, target: target,
+    MAX_X: GAZE_MAX_X, MAX_Y: GAZE_MAX_Y, NEAR: GAZE_NEAR
+  };
+
   var gazes = chara.querySelectorAll('.gaze');
   var stillOk = !window.matchMedia || !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (gazes.length && stillOk && window.requestAnimationFrame) {
-    var MAX_X = 3.8, MAX_Y = 3.0;      // 瞳孔最大偏移，别转出眼眶
-    var target = { x: 0, y: 0 }, now = { x: 0, y: 0 }, rafId = null;
+    var now = { x: 0, y: 0 }, rafId = null;
 
     function tick() {
       now.x += (target.x - now.x) * 0.15;   // 缓动，别那么急
@@ -1059,12 +1077,9 @@
       if (!box.width) return;
       var eyeX = box.left + box.width * 0.5;
       var eyeY = box.top + box.height * 0.44;   // 眼睛在 viewBox 里的高度
-      var dx = ev.clientX - eyeX;
-      var dy = ev.clientY - eyeY;
-      var dist = Math.sqrt(dx * dx + dy * dy) || 1;
-      var near = Math.min(1, dist / 240);       // 离得越近，越看向正前方
-      target.x = (dx / dist) * MAX_X * near;
-      target.y = (dy / dist) * MAX_Y * near;
+      var offset = gazeOffset(ev.clientX - eyeX, ev.clientY - eyeY);
+      target.x = offset.x;
+      target.y = offset.y;
       if (!rafId) rafId = requestAnimationFrame(tick);
     }, { passive: true });
   }

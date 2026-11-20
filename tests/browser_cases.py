@@ -39,11 +39,13 @@ def find_chrome() -> str | None:
 
 def run_script(chrome: str, script: str, *, page: pathlib.Path = HTML,
                budget: int = 4000, size: str = "900,1000",
-               head_script: str | None = None) -> dict:
+               head_script: str | None = None,
+               flags: tuple[str, ...] = ()) -> dict:
     """在无头浏览器里打开页面，跑一段往 `out` 里塞东西的脚本，拿回 JSON。
 
     `head_script` 会被塞进 `<head>`，赶在主页自己的脚本之前执行——
     想模拟「上次已经存过档」这种状态，就得赶在这个点写 localStorage。
+    `flags` 是额外的 Chrome 开关（比如 `--force-prefers-reduced-motion`）。
     """
     probe = (
         "<script>\n(function(){\nvar out = {};\n" + script +
@@ -59,7 +61,7 @@ def run_script(chrome: str, script: str, *, page: pathlib.Path = HTML,
         got = subprocess.run(
             [chrome, "--headless=new", "--disable-gpu", "--hide-scrollbars",
              f"--window-size={size}", f"--virtual-time-budget={budget}",
-             "--dump-dom", target.as_uri()],
+             *flags, "--dump-dom", target.as_uri()],
             capture_output=True, text=True, timeout=180,
         )
     m = re.search(r'<pre id="PROBE">(.*?)</pre>', got.stdout, re.S)
