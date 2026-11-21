@@ -39,18 +39,23 @@ def find_chrome() -> str | None:
 
 def run_script(chrome: str, script: str, *, page: pathlib.Path = HTML,
                budget: int = 4000, size: str = "900,1000",
-               head_script: str | None = None,
+               head_script: str | None = None, flush_after_ms: int = 0,
                flags: tuple[str, ...] = ()) -> dict:
     """在无头浏览器里打开页面，跑一段往 `out` 里塞东西的脚本，拿回 JSON。
 
     `head_script` 会被塞进 `<head>`，赶在主页自己的脚本之前执行——
     想模拟「上次已经存过档」这种状态，就得赶在这个点写 localStorage。
+    `flush_after_ms` 让探针晚一点再写结果：要看「过了 30 秒之后页面变没变」时用。
     `flags` 是额外的 Chrome 开关（比如 `--force-prefers-reduced-motion`）。
     """
+    flush = (
+        "var pre = document.createElement('pre'); pre.id = 'PROBE';"
+        "pre.textContent = JSON.stringify(out); document.body.appendChild(pre);"
+    )
+    if flush_after_ms:
+        flush = f"setTimeout(function(){{{flush}}}, {flush_after_ms});"
     probe = (
-        "<script>\n(function(){\nvar out = {};\n" + script +
-        "\nvar pre = document.createElement('pre'); pre.id = 'PROBE';"
-        "pre.textContent = JSON.stringify(out); document.body.appendChild(pre);\n})();\n</script>"
+        "<script>\n(function(){\nvar out = {};\n" + script + "\n" + flush + "\n})();\n</script>"
     )
     with tempfile.TemporaryDirectory(prefix="browser-case-") as tmp:
         target = pathlib.Path(tmp) / "page.html"

@@ -24,6 +24,7 @@ import sys
 import tempfile
 import unittest
 from datetime import datetime
+from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
@@ -499,6 +500,48 @@ out.target = {x: window.whaleGaze.target.x, y: window.whaleGaze.target.y};
 """, flags=("--force-prefers-reduced-motion",))
         self.assertTrue(got["reduce"])
         self.assertEqual(got["target"], {"x": 0, "y": 0})
+
+
+class TestPeakRefresh(unittest.TestCase):
+    """挂件每 30 秒自己重算一次，不然页面开着半天还在说上一小时的价。"""
+
+    CN = ZoneInfo("Asia/Shanghai")
+
+    def clock_at(self, when: datetime) -> str:
+        """把页面里的 Date.now 挪到指定时刻，但依然跟着虚拟时间往前走。"""
+        target = int(when.timestamp() * 1000)
+        return (
+            "(function(){var real = Date.now; var off = %d - real();"
+            "Date.now = function(){ return real() + off; };})();" % target
+        )
+
+    def probe(self, when: datetime, wait_ms: int) -> dict:
+        chrome = find_chrome()
+        if chrome is None:
+            raise unittest.SkipTest("没找到浏览器，跳过刷新探针")
+        script = (
+            "out.before = document.getElementById('peak-text').textContent;"
+            f"setTimeout(function(){{ out.after = document.getElementById('peak-text').textContent;"
+            "out.cls = document.getElementById('peak').className; }, %d);" % wait_ms
+        )
+        return run_script(chrome, script, budget=wait_ms + 4000,
+                          head_script=self.clock_at(when), flush_after_ms=wait_ms + 2000)
+
+    def test_crossing_noon_flips_to_off_peak(self):
+        """11:59:40 的时候是峰时，过 30 秒跨进 12:00 就该自己变成谷时。"""
+        got = self.probe(datetime(2026, 11, 19, 11, 59, 40, tzinfo=self.CN), 35000)
+        self.assertIn("现在是峰时", got["before"])
+        self.assertIn("现在是谷时", got["after"])
+        self.assertNotIn("is-peak", got["cls"])
+
+    def test_countdown_refreshes_even_when_the_state_does_not_change(self):
+        """就算一直是峰时，倒计时也得跟着走——不然页面开着就冻在那一刻了。"""
+        got = self.probe(datetime(2026, 11, 19, 10, 0, 0, tzinfo=self.CN), 90000)
+        self.assertIn("现在是峰时", got["before"])
+        self.assertIn("现在是峰时", got["after"])
+        self.assertNotEqual(got["before"], got["after"], "倒计时没有跟着时间走")
+        self.assertIn("还有 2 小时 0 分", got["before"])
+        self.assertIn("还有 1 小时", got["after"])
 
 
 class TestOutfitRendering(unittest.TestCase):
