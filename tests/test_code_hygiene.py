@@ -117,6 +117,33 @@ class TestDocs(unittest.TestCase):
                          f"这些文件的文档里写死了抓取日期，改成指向 data/facts.json：{offenders}")
 
 
+class TestSelfContained(unittest.TestCase):
+    """主页说自己是「单文件、零依赖，双击就能看」——这条得有人守着。
+
+    加一行 `<link href="https://fonts.googleapis.com/...">` 就能让离线打开悄悄变慢变丑，
+    而且不会有任何报错，所以把它变成测试。
+    """
+
+    def setUp(self):
+        self.html = (ROOT / "index.html").read_text(encoding="utf-8")
+
+    def test_no_http_urls(self):
+        self.assertNotIn("http://", self.html)
+        self.assertNotIn("https://", self.html)
+
+    def test_no_external_resources(self):
+        for needle in ("<link", "<script src", "@import", "<img", " src="):
+            with self.subTest(needle=needle):
+                self.assertNotIn(needle, self.html,
+                                 f"主页里出现了外部资源引用：{needle}")
+
+    def test_it_is_a_single_file(self):
+        """页面里只能有一个 <script> 块（就是自己那段），样式也全写在 <style> 里。"""
+        self.assertEqual(self.html.count("<script"), 1)
+        self.assertEqual(self.html.count("<style"), 1)
+        self.assertEqual(self.html.count("</html>"), 1)
+
+
 class TestMakeHelp(unittest.TestCase):
     """`make help` 是唯一的命令目录：能敲的目标都得在里面，别让人对着 Makefile 猜。"""
 
