@@ -17,6 +17,7 @@ from __future__ import annotations
 import ast
 import pathlib
 import re
+import subprocess
 import sys
 import unittest
 
@@ -48,6 +49,55 @@ def count_tests(path: pathlib.Path) -> int:
 
 def actual_counts() -> dict[str, int]:
     return {p.name: count_tests(p) for p in sorted(TESTS.glob("test_*.py"))}
+
+
+class TestDocumentedCommands(unittest.TestCase):
+    """README 里让人家敲的命令，得真的敲得动。
+
+    文档里的 `--flag` 最容易被悄悄改掉：工具改了参数名、README 没跟上，
+    读者照着抄一遍就看不懂报错了——这类错不会让任何测试红。
+    """
+
+    CMD = re.compile(r"^python3 (bin/[\w/]+\.py)((?:\s+--[\w-]+(?:\s+\"[^\"]*\"|\s+[^\s#]+)?)*)", re.M)
+
+    @classmethod
+    def setUpClass(cls):
+        cls.commands = cls.CMD.findall(TEXT)
+        cls.help_cache: dict[str, str] = {}
+
+    def help_text(self, script: str) -> str:
+        if script not in self.help_cache:
+            got = subprocess.run([sys.executable, str(ROOT / script), "--help"],
+                                 capture_output=True, text=True, timeout=60)
+            self.assertEqual(got.returncode, 0, f"{script} --help 跑不起来\n{got.stderr}")
+            self.help_cache[script] = got.stdout
+        return self.help_cache[script]
+
+    def test_every_documented_script_exists(self):
+        self.assertTrue(self.commands, "README 里一条 python3 bin/... 都没有？")
+        for script, _args in self.commands:
+            with self.subTest(script=script):
+                self.assertTrue((ROOT / script).is_file(), f"{script} 不存在")
+
+    def test_every_documented_flag_is_real(self):
+        for script, args in self.commands:
+            flags = re.findall(r"--[\w-]+", args)
+            if not flags:
+                continue
+            help_text = self.help_text(script)
+            for flag in flags:
+                with self.subTest(script=script, flag=flag):
+                    self.assertIn(flag, help_text,
+                                  f"{script} 的 --help 里没有 {flag}，README 该更新了")
+
+    def test_the_month_example_still_runs(self):
+        """挑一条带参数、不依赖当前时间的示例，真跑一遍。"""
+        got = subprocess.run(
+            [sys.executable, str(ROOT / "bin" / "peak.py"), "--no-color", "--month", "2027-02"],
+            capture_output=True, text=True, timeout=60,
+        )
+        self.assertEqual(got.returncode, 0, got.stderr)
+        self.assertIn("2027 年 2 月", got.stdout)
 
 
 class TestTestCounts(unittest.TestCase):
