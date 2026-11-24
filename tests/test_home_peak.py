@@ -544,6 +544,45 @@ class TestPeakRefresh(unittest.TestCase):
         self.assertIn("还有 1 小时", got["after"])
 
 
+class TestReducedMotion(unittest.TestCase):
+    """主人在系统里点了「减少动态效果」：环境动画该停，但自己点的按钮还该有反馈。"""
+
+    SCRIPT = """
+function dur(sel){ var el = document.querySelector(sel); return el ? getComputedStyle(el).animationDuration : null; }
+out.rays = dur('.rays');
+out.bubble = dur('.bubble');
+document.getElementById('feed').click();
+out.swimmer = getComputedStyle(document.querySelector('.swimmer')).animationDuration;
+out.emote = document.querySelector('.swimmer').getAttribute('class');
+"""
+
+    def probe(self, flags: tuple[str, ...] = ()) -> dict:
+        chrome = find_chrome()
+        if chrome is None:
+            raise unittest.SkipTest("没找到浏览器，跳过动态效果探针")
+        return run_script(chrome, self.SCRIPT, flags=flags)
+
+    @staticmethod
+    def seconds(value: str) -> float:
+        return float(value.rstrip("s").split(",")[0])
+
+    def test_ambient_animations_run_by_default(self):
+        got = self.probe()
+        self.assertGreater(self.seconds(got["rays"]), 1.0)
+        self.assertGreater(self.seconds(got["bubble"]), 1.0)
+
+    def test_reduced_motion_stops_the_scenery(self):
+        got = self.probe(flags=("--force-prefers-reduced-motion",))
+        self.assertLessEqual(self.seconds(got["rays"]), 0.01, "光束还在慢慢晃")
+        self.assertLessEqual(self.seconds(got["bubble"]), 0.01, "气泡还在往上飘")
+
+    def test_reduced_motion_keeps_the_button_feedback(self):
+        """喂一碗饭蹦一下是主人自己点的，不该跟着一起被停掉。"""
+        got = self.probe(flags=("--force-prefers-reduced-motion",))
+        self.assertIn("emote-happy", got["emote"])
+        self.assertGreater(self.seconds(got["swimmer"]), 0.1, "点按钮没有反馈了")
+
+
 class TestOutfitRendering(unittest.TestCase):
     """换装的显隐规则，光看 CSS 文本不够，得让真浏览器算一遍 computedStyle。"""
 

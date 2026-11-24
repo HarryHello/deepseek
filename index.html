@@ -311,8 +311,10 @@
   /* 键盘用户的焦点圈——别只靠浏览器默认的那一圈，深色底上容易看不见 */
   button:focus-visible{outline:2px solid #bcd7ff;outline-offset:3px}
   h1:focus-visible{outline:2px solid #bcd7ff;outline-offset:4px;border-radius:6px}
+  /* 主人在系统里选了「减少动态效果」：背景、身体、尾鳍的环境循环全停。
+     但按钮点下去那一下的反馈留着——那是主人自己触发的，不是画面在自顾自地动。 */
   @media (prefers-reduced-motion:reduce){
-    *{animation-duration:.001s!important;animation-iteration-count:1!important}
+    *:not([class*="emote-"]){animation-duration:.001s!important;animation-iteration-count:1!important}
   }
 </style>
 </head>
