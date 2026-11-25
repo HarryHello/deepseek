@@ -40,6 +40,36 @@ class WhaleTestCase(unittest.TestCase):
         whale.time = self._time
 
 
+class TestMessageWrapping(WhaleTestCase):
+    """自定义台词要自己折行，别把鲸鱼顶出屏幕。"""
+
+    def test_short_text_is_untouched(self):
+        self.assertEqual(whale.wrap_message("哼", 40), "哼")
+
+    def test_long_cjk_text_wraps_within_limit(self):
+        text = "主人晚安今天也辛苦啦这是人家自己写的一句台词看看会不会折行"
+        wrapped = whale.wrap_message(text, 12)
+        lines = wrapped.splitlines()
+        self.assertGreater(len(lines), 1, "这么长还没折？")
+        for line in lines:
+            self.assertLessEqual(whale.display_width(line), 12, line)
+        self.assertEqual("".join(lines), text, "折行不许丢字")
+
+    def test_explicit_newlines_are_kept(self):
+        wrapped = whale.wrap_message("第一行\n第二行", 40)
+        self.assertEqual(wrapped.splitlines(), ["第一行", "第二行"])
+
+    def test_width_counts_cjk_as_two(self):
+        self.assertEqual(whale.display_width("abc"), 3)
+        self.assertEqual(whale.display_width("米饭"), 4)
+
+    def test_multiline_message_keeps_the_indent(self):
+        whale.USE_COLOR = False       # 只看排版，别让颜色转义挡在缩进后面
+        frame = whale.build_frame(0, "第一行\n第二行")
+        self.assertIn("   第一行", frame)
+        self.assertIn("   第二行", frame)
+
+
 class TestArt(WhaleTestCase):
     def test_art_has_same_line_count_as_body(self):
         for phase in range(6):
@@ -209,6 +239,28 @@ class TestMain(WhaleTestCase):
         code, out, _ = self.run_main(["--frames", "1", "--no-color"], width=52)
         self.assertEqual(code, 0)
         self.assertIn(".   .", out)
+
+    def test_say_keeps_the_same_line(self):
+        """给了台词就一直说这一句，不许过一会儿又换回随机台词。"""
+        code, out, _ = self.run_main(["--frames", "3", "--say", "主人晚安", "--no-color"])
+        self.assertEqual(code, 0)
+        self.assertEqual(out.count("主人晚安"), 3)
+        for line in whale.LINES:
+            self.assertNotIn(line, out)
+
+    def test_say_wraps_to_the_terminal_width(self):
+        text = "人家" * 40          # 160 列，比 80 列终端宽得多
+        code, out, _ = self.run_main(["--frames", "1", "--say", text, "--no-color"], width=80)
+        self.assertEqual(code, 0)
+        shown = [ln for ln in out.splitlines() if "人家" in ln]
+        self.assertGreater(len(shown), 1, "这么长一句应该有折行")
+        for line in shown:
+            self.assertLessEqual(whale.display_width(line.strip()), 80, line)
+
+    def test_say_without_a_value_is_rejected(self):
+        with self.assertRaises(SystemExit) as caught:
+            self.run_main(["--frames", "1", "--say"])
+        self.assertNotEqual(caught.exception.code, 0)
 
     def test_fps_turns_into_delay(self):
         _, _, sleeps = self.run_main(["--frames", "3", "--no-color", "--fps", "4"])

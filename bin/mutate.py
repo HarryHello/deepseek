@@ -105,6 +105,14 @@ MUTATIONS = [
         "why": "同一秒也算过期，体检天天喊重拍",
     },
     {
+        "id": "whale-say-ignored",
+        "file": "bin/whale.py",
+        "old": "            if tick % 40 == 0 and not args.say:",
+        "new": "            if tick % 40 == 0:",
+        "tests": ["tests.test_whale"],
+        "why": "--say 说了也白说，过 40 帧就被随机台词顶掉",
+    },
+    {
         "id": "whale-tail-phase",
         "file": "bin/whale.py",
         "old": "    tail = TAILS[phase % len(TAILS)]",
