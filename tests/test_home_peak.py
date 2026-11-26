@@ -117,6 +117,42 @@ def parse_row(line: str) -> tuple[datetime, str, datetime, str]:
     return (datetime.fromisoformat(now), period, datetime.fromisoformat(nxt), after)
 
 
+def embedded_names() -> dict[str, str]:
+    """把 index.html 里内嵌的「日期 → 节日名」抠出来。"""
+    m = re.search(r"var PEAK_HOLIDAY_NAMES\s*=\s*(\{[^}]*\});", HTML.read_text(encoding="utf-8"))
+    if not m:
+        raise AssertionError("index.html 里找不到 PEAK_HOLIDAY_NAMES")
+    return json.loads(m.group(1))
+
+
+def data_names() -> dict[str, str]:
+    names = {}
+    for raw in DATA.read_text(encoding="utf-8").splitlines():
+        line = raw.split("#", 1)[0].strip()
+        if not line:
+            continue
+        parts = line.split()
+        if len(parts) >= 3 and parts[1] == "holiday":
+            names[parts[0]] = parts[2]
+    return names
+
+
+class TestHolidayNames(unittest.TestCase):
+    """谷时理由不能只说「节假日」——得说清楚是哪一家的假期。"""
+
+    def test_names_match_the_data_file(self):
+        self.assertEqual(embedded_names(), data_names())
+
+    def test_every_holiday_has_a_name(self):
+        missing = [d for d in data_file_lists()[0] if d not in data_names()]
+        self.assertEqual(missing, [], f"这些节假日没有名字：{missing}")
+
+    def test_names_look_like_holidays(self):
+        for day, name in embedded_names().items():
+            with self.subTest(day=day):
+                self.assertTrue(name.endswith(("节", "假期")) or name in ("元旦",), name)
+
+
 class TestJsMatchesPython(unittest.TestCase):
     def test_js_differential(self):
         stamps = make_timestamps()
@@ -197,6 +233,16 @@ class TestSyncTool(unittest.TestCase):
         self.assertEqual(got.returncode, 1, got.stdout)
         self.assertIn("不一致", got.stdout)
 
+    def test_detects_name_drift(self):
+        """日历天数对、节日名对不上，也算不同步。"""
+        broken = HTML.read_text(encoding="utf-8").replace('"国庆节"', '"国庆"', 1)
+        with tempfile.TemporaryDirectory(prefix="syncnames-") as tmp:
+            path = pathlib.Path(tmp) / "broken.html"
+            path.write_text(broken, encoding="utf-8")
+            got = self.run_sync("--check", "--html", str(path))
+        self.assertEqual(got.returncode, 1, got.stdout)
+        self.assertIn("节日名", got.stdout)
+
     def test_rewrite_is_idempotent(self):
         sys.path.insert(0, str(ROOT / "bin"))
         import sync_holidays
@@ -224,7 +270,8 @@ out.texts.saturday = at('2026-10-10T10:00:00+08:00');  // 调休上班的周六
 out.texts.sunday = at('2026-10-11T10:00:00+08:00');    // 普通周日
 out.texts.peak = at('2026-10-08T10:00:00+08:00');      // 普通工作日高峰
 """)
-        self.assertIn("节假日", got["texts"]["holiday"])
+        self.assertIn("国庆节", got["texts"]["holiday"])
+        self.assertIn("假期", got["texts"]["holiday"])
         self.assertIn("调休上班日", got["texts"]["saturday"])
         self.assertIn("周末", got["texts"]["sunday"])
         self.assertIn("峰时", got["texts"]["peak"])

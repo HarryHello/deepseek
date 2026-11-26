@@ -23,6 +23,7 @@ DATA_FILE = REPO / "data" / "cn-holidays.txt"
 HTML_FILE = REPO / "index.html"
 
 LIST_RE = r'var\s+{name}\s*=\s*"([^"]*)"\.split\(" "\);'
+NAMES_RE = r"var\s+PEAK_HOLIDAY_NAMES\s*=\s*(\{[^}]*\});"
 
 
 def read_calendar(path: Path = DATA_FILE) -> tuple[list[str], list[str]]:
@@ -37,6 +38,19 @@ def read_calendar(path: Path = DATA_FILE) -> tuple[list[str], list[str]]:
             raise SystemExit(f"{path}:{lineno} 这行看不懂：{raw!r}")
         (holidays if parts[1] == "holiday" else makeups).append(parts[0])
     return holidays, makeups
+
+
+def read_names(path: Path = DATA_FILE) -> dict[str, str]:
+    """读出「日期 → 节日名」，主页上要显示成「节假日（国庆节）」。"""
+    names: dict[str, str] = {}
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        line = raw.split("#", 1)[0].strip()
+        if not line:
+            continue
+        parts = line.split()
+        if len(parts) >= 2 and parts[1] == "holiday" and len(parts) >= 3:
+            names[parts[0]] = parts[2]
+    return names
 
 
 def embedded(text: str, name: str) -> list[str]:
@@ -55,13 +69,28 @@ def replace_list(text: str, name: str, dates: list[str]) -> str:
                        text, count=1)
 
 
-def build(text: str, holidays: list[str], makeups: list[str]) -> str:
+def replace_names(text: str, names: dict[str, str]) -> str:
+    import json
+    payload = json.dumps(names, ensure_ascii=False, separators=(",", ":"))
+    pattern = re.compile(NAMES_RE)
+    if not pattern.search(text):
+        raise SystemExit("index.html 里找不到 PEAK_HOLIDAY_NAMES")
+    return pattern.sub(lambda m: f"var PEAK_HOLIDAY_NAMES = {payload};", text, count=1)
+
+
+def build(text: str, holidays: list[str], makeups: list[str],
+          names: dict[str, str] | None = None) -> str:
     """生成同步之后的 HTML 文本。纯函数，方便测试。"""
-    return replace_list(replace_list(text, "PEAK_HOLIDAYS", holidays),
-                        "PEAK_MAKEUPS", makeups)
+    if names is None:
+        names = read_names()
+    return replace_names(
+        replace_list(replace_list(text, "PEAK_HOLIDAYS", holidays),
+                     "PEAK_MAKEUPS", makeups),
+        names)
 
 
-def check(text: str, holidays: list[str], makeups: list[str]) -> list[str]:
+def check(text: str, holidays: list[str], makeups: list[str],
+          names: dict[str, str] | None = None) -> list[str]:
     """返回问题列表；空表示两边一致。"""
     problems = []
     for name, want in (("PEAK_HOLIDAYS", holidays), ("PEAK_MAKEUPS", makeups)):
@@ -77,6 +106,19 @@ def check(text: str, holidays: list[str], makeups: list[str]) -> list[str]:
             if not hint:
                 hint.append("顺序不一样")
             problems.append(f"{name}：" + "；".join(hint))
+    if names is None:
+        names = read_names()
+    m = re.search(NAMES_RE, text)
+    if not m:
+        problems.append("PEAK_HOLIDAY_NAMES：index.html 里没有这张表")
+    else:
+        import json
+        try:
+            got = json.loads(m.group(1))
+        except ValueError:
+            got = None
+        if got != names:
+            problems.append("PEAK_HOLIDAY_NAMES：节日名跟数据文件对不上")
     return problems
 
 
@@ -90,8 +132,10 @@ def main(argv: list[str] | None = None) -> int:
     holidays, makeups = read_calendar(args.data)
     text = args.html.read_text(encoding="utf-8")
 
+    names = read_names(args.data)
+
     if args.check:
-        problems = check(text, holidays, makeups)
+        problems = check(text, holidays, makeups, names)
         if problems:
             print("数据文件和 index.html 里的内嵌清单不一致：")
             for p in problems:
@@ -101,7 +145,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"✓ 一致（节假日 {len(holidays)} 天，调休上班 {len(makeups)} 天）")
         return 0
 
-    updated = build(text, holidays, makeups)
+    updated = build(text, holidays, makeups, names)
     if updated == text:
         print("已经是最新的，什么都没改。")
         return 0
