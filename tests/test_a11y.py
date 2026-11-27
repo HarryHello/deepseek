@@ -108,6 +108,18 @@ out.lineLive = document.getElementById('line').getAttribute('aria-live');
 out.shortcutSupport = btns.map(function (b) { return b.getAttribute('aria-keyshortcuts'); });
 """
 
+    def test_noscript_hint_is_not_in_the_layout_when_js_runs(self):
+        """开着脚本时，那句「要 JavaScript」的提示不该占着位置。"""
+        chrome = find_chrome()
+        if chrome is None:
+            self.skipTest("没找到浏览器")
+        got = run_script(chrome, """
+out.shown = document.querySelectorAll('.noscript').length;
+out.tags = document.querySelectorAll('noscript').length;
+""")
+        self.assertEqual(got["shown"], 0, "开着脚本还把提示挂在页面上")
+        self.assertEqual(got["tags"], 1, "noscript 元素本身应该在（关掉脚本时才生效）")
+
     def test_accessible_names_and_focus_order(self):
         chrome = find_chrome()
         if chrome is None:

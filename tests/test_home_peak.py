@@ -377,6 +377,32 @@ class TestSavedState(unittest.TestCase):
         got = self.run_saved('{"rice":-5}')
         self.assertEqual(got["rice"], "0")
 
+    def test_storage_that_throws_is_survived(self):
+        """浏览器禁了存储（隐私模式之类）：页面照常能用，别把错误抛给主人看。"""
+        chrome = find_chrome()
+        if chrome is None:
+            raise unittest.SkipTest("没找到浏览器，跳过存档探针")
+        head = """
+window.__errs = [];
+window.onerror = function (m) { window.__errs.push(String(m)); };
+Object.defineProperty(window, 'localStorage', {
+  value: {
+    getItem: function () { throw new Error('blocked'); },
+    setItem: function () { throw new Error('blocked'); },
+    removeItem: function () { throw new Error('blocked'); }
+  }
+});
+"""
+        got = run_script(chrome, """
+document.getElementById('feed').click();
+out.rice = document.getElementById('count').textContent;
+out.label = document.getElementById('outfit-name').textContent;
+out.errs = window.__errs;
+""", head_script=head)
+        self.assertEqual(got["rice"], "1", "禁了存储，喂饭按钮就不干活了？")
+        self.assertTrue(got["label"], "禁了存储，衣服名字空了")
+        self.assertEqual(got["errs"], [])
+
     def test_broken_json_is_ignored(self):
         got = self.run_saved("not-json")
         self.assertEqual(got["rice"], "0")

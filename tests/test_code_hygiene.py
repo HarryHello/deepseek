@@ -144,6 +144,27 @@ class TestSelfContained(unittest.TestCase):
         self.assertEqual(self.html.count("</html>"), 1)
 
 
+class TestNoJs(unittest.TestCase):
+    """关掉脚本时得说一声——不然主人会以为这页坏了。"""
+
+    def setUp(self):
+        self.html = (ROOT / "index.html").read_text(encoding="utf-8")
+
+    def test_there_is_a_noscript_notice(self):
+        self.assertIn("<noscript>", self.html)
+        self.assertIn("</noscript>", self.html)
+
+    def test_the_notice_says_what_needs_javascript(self):
+        block = re.search(r"<noscript>(.*?)</noscript>", self.html, re.S).group(1)
+        self.assertIn("JavaScript", block)
+        self.assertIn("按钮", block)
+
+    def test_the_notice_sits_inside_body(self):
+        body_start = self.html.index("<body")
+        block_at = self.html.index("<noscript>")
+        self.assertGreater(block_at, body_start)
+
+
 class TestMakeHelp(unittest.TestCase):
     """`make help` 是唯一的命令目录：能敲的目标都得在里面，别让人对着 Makefile 猜。"""
 

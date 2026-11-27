@@ -281,6 +281,12 @@
 
   /* ---------- 峰谷状态 ---------- */
   .peak{margin-top:8px;font-size:13px;letter-spacing:.04em;color:#9fc6e8}
+  .noscript{
+    position:fixed;left:50%;bottom:18px;transform:translateX(-50%);
+    max-width:min(90vw,520px);padding:10px 16px;border-radius:10px;
+    background:rgba(11,37,69,.92);border:1px solid rgba(147,197,253,.35);
+    color:#cfe3f8;font-size:13px;line-height:1.6;z-index:9;
+  }
   .peak .dot{
     display:inline-block;width:8px;height:8px;border-radius:50%;
     margin-right:7px;vertical-align:1px;background:#5ccf7a;
@@ -850,6 +856,7 @@
     </div>
 
     <div class="panel">
+      <noscript><p class="noscript">小人还能看，但按钮、表情、峰谷状态都要 JavaScript——浏览器把脚本关掉了。</p></noscript>
       <h1 id="title">DeepSeek<small>W H A L E · G I R L</small></h1>
       <p id="line" aria-live="polite">哼，主人终于来看人家了。</p>
       <div class="btns">

@@ -40,17 +40,17 @@
 | `tests/test_peak.py` | 峰谷计算器的测试（44 项） |
 | `tests/test_peak_go.py` | Go / Python 对拍（5 项，没装 go 就跳过） |
 | `tests/test_peak_rs.py` | Rust / Python 对拍（6 项，含 Rust 自带单元测试，没装 rustc 就跳过） |
-| `tests/test_home_peak.py` | 主页峰谷小挂件 + 响应式 + 交互 + 视线 + 动态效果 + 节日名（41 项）：清单一致性、同步工具、年份覆盖、JS / Python 对拍、六种视口、换装显隐与季节默认、谷时理由、存档容错、按钮与快捷键、眼珠偏移、30 秒自动刷新、减少动态效果 |
+| `tests/test_home_peak.py` | 主页峰谷小挂件 + 响应式 + 交互 + 视线 + 动态效果 + 节日名（42 项）：清单一致性、同步工具、年份覆盖、JS / Python 对拍、六种视口、换装显隐与季节默认、谷时理由、存档容错、按钮与快捷键、眼珠偏移、30 秒自动刷新、减少动态效果 |
 | `tests/test_home_outfits.py` | 换装一致性：JS 清单 / SVG 分组 / CSS 显隐 / overlay 默认隐藏 / README 顺序（9 项） |
 | `tests/test_readme_claims.py` | README 里每个数字的验证 + 命令能不能照着敲（13 项） |
 | `tests/test_ci_config.py` | CI 与 Makefile 的一致性（8 项） |
 | `tests/test_asset_check.py` | 对照图过期检查：谁比谁新、缺图不算过期、提示里要有文件名（9 项） |
 | `tests/test_facts.py` | 事实台账（20 项） |
-| `tests/test_code_hygiene.py` | 代码卫生检查 + `make help` 完整性 + 主页自包含（14 项） |
+| `tests/test_code_hygiene.py` | 代码卫生 + `make help` 完整性 + 主页自包含 + 关掉脚本时的提示（17 项） |
 | `tests/test_mutate.py` | 变异测试脚本自己的测试：锚点、还原、判定、命令行、不许依赖外部工具链、mtime 也要还原（15 项） |
 | `tests/peak_cases.py` | 对拍共用的时间点清单与比较逻辑 |
 | `tests/browser_cases.py` | 浏览器测试的公共小工具（找 Chrome、跑探针） |
-| `tests/test_a11y.py` | 无障碍检查（10 项） |
+| `tests/test_a11y.py` | 无障碍检查（11 项） |
 | `Makefile` | `make test` / `make lint` / `make peak`，本地和 CI 跑同一条命令 |
 | `.github/workflows/ci.yml` | GitHub Actions：工具链自检 → `make lint` → `make test` |
 | `assets/character.jpg` | 主人给的设定图（三视图） |
@@ -88,8 +88,14 @@ open index.html
 这条路 2026-11-17 补了测试：真的点按钮、真的派发 `keydown`，再看计数、表情、衣服和 `localStorage`
 里的存档有没有跟着变——顺手确认了 Ctrl/Cmd + 数字不会被吃掉（那是浏览器自己的快捷键）。
 
+关掉脚本也有一句话交代：`<noscript>` 里写着「小人还能看，但按钮、表情、峰谷状态都要 JavaScript」。
+以前什么提示都没有，页面看着像坏了。开着脚本时这段不占位置，`tests/test_a11y.py` 会验这一点。
+
 米饭碗数和当前这身衣服会存进 `localStorage`，刷新以后还在。
-（浏览器要是禁了存储，人家会安安静静地用默认值，不会报错给你看。）
+（浏览器要是禁了存储，人家会安安静静地用默认值，不会报错给你看。
+2026-11-27 把这句话也做成了测试：把 `localStorage` 换成一碰就抛错的东西，
+再点「喂米饭」——计数照加、衣服照穿、`window.onerror` 一条都不能有。之前只测了「坏数据」，
+没测「存储直接不可用」。）
 
 存档也会坏——别人手改过、或者旧版本留下的编号。2026-11-16 补了一轮兜底：
 衣服编号越界（当年有 7 套，以后要是变成 9 套又改回来）、或者根本不是整数（`2.7`）时，
@@ -269,7 +275,7 @@ make facts       # 看外部事实台账：谁该复核了
 make help        # 就这几个命令
 ```
 
-目前 247 项，按文件分：
+目前 252 项，按文件分：
 
 | 测试文件 | 项数 | 管什么 |
 | --- | --- | --- |
@@ -278,15 +284,15 @@ make help        # 就这几个命令
 | `test_peak.py` | 44 | 峰谷计算器的边界、节假日、调休、跨时区、价格表对齐、整月日历排版 |
 | `test_peak_go.py` | 5 | Go 对拍 + `gofmt` / `go vet` |
 | `test_peak_rs.py` | 7 | Rust 对拍、单元测试、零 warning、不许引入外部 crate |
-| `test_home_peak.py` | 41 | 主页挂件 + 响应式 + 交互 + 视线 + 动态效果 + 节日名：清单一致性、同步工具、年份覆盖、JS / Python 对拍、六种视口不许裁切、换装显隐与季节默认、谷时理由、存档容错、按钮与快捷键真的连上了、眼珠偏移的上下左右与上限、跨 12:00 自动变成谷时、减少动态效果只停环境动画 |
+| `test_home_peak.py` | 42 | 主页挂件 + 响应式 + 交互 + 视线 + 动态效果 + 节日名：清单一致性、同步工具、年份覆盖、JS / Python 对拍、六种视口不许裁切、换装显隐与季节默认、谷时理由、存档容错、按钮与快捷键真的连上了、眼珠偏移的上下左右与上限、跨 12:00 自动变成谷时、减少动态效果只停环境动画 |
 | `test_home_outfits.py` | 9 | 换装一致性：JS 清单 / SVG 分组 / CSS 显隐 / overlay 默认隐藏 / README 顺序 |
 | `test_facts.py` | 20 | 事实台账：格式、过期状态机、**以及台账与代码是否一致** |
 | `test_ci_config.py` | 8 | CI 里 `make` 的目标在 Makefile 里真实存在 |
 | `test_asset_check.py` | 9 | 对照图过期检查：主页更新才报、缺图不报、同一秒不报、提示里点得出文件名 |
-| `test_code_hygiene.py` | 14 | 代码卫生：未使用的 import、编译、测试覆盖、README 链接、写死的过期日期；`make help` 与 `.PHONY` 对得上；主页必须真是单文件（没有外链、只有一个 script / style） |
+| `test_code_hygiene.py` | 17 | 代码卫生：未使用的 import、编译、测试覆盖、README 链接、写死的过期日期；`make help` 与 `.PHONY` 对得上；主页必须真是单文件（没有外链、只有一个 script / style） |
 | `test_readme_claims.py` | 13 | README 里的数字必须是真的：测试项数、表情数、衣服数、对拍点数、尺寸数；另外每条 `python3 bin/...` 的 `--flag` 都得真实存在 |
 | `test_mutate.py` | 15 | 变异测试脚本本身：锚点有没有过期、改完能不能还原（连 mtime 一起）、判定会不会反、命令行通不通、刀不许依赖外部工具链 |
-| `test_a11y.py` | 10 | 无障碍：可读名称、快捷键声明、live region、装饰层、焦点圈、Tab 顺序 |
+| `test_a11y.py` | 11 | 无障碍：可读名称、快捷键声明、live region、装饰层、焦点圈、Tab 顺序 |
 
 ### 代码卫生
 
@@ -562,6 +568,8 @@ python3 bin/peak.py --model flash   # 元 / 百万 tokens，连「现在」那�
 - [x] ~~把这一整套测试接进 CI~~ workflow 和 Makefile 都写好了，**但还没 push，所以一次都没真跑过**
 - [x] ~~让 `make help` 真的靠谱：每个能敲的目标都得有说明~~ 发现 `check-holidays` 没进 `.PHONY`、`clean` 没有说明；补上，并加了 3 项测试盯住「`.PHONY` / 说明 / `make help` 输出」三者一致
 - [x] ~~给峰谷计算器加个整月日历，一眼看出哪几天要早起~~ 加了 `--month`（`make month`）：橙色＝有峰时、绿色＝全天半价、`*` 假日、`+` 调休补班，顺带算出这个月的全价小时数（带 13 项测试）
+- [x] ~~存储被浏览器禁掉时不能把错误甩给主人~~ 把 `localStorage` 换成碰一下就抛错的东西再点按钮：计数照加、衣服照穿、`window.onerror` 一条不响（1 项测试，去掉 try/catch 立刻红）
+- [x] ~~关掉脚本时页面得说一声~~ 加了 `<noscript>` 提示「按钮、表情、峰谷状态都要 JavaScript」；开着脚本时它不占位置（3 项测试）
 - [x] ~~谷时理由别只说「节假日」，得说是哪个节~~ 节日名从数据文件同步进主页（`PEAK_HOLIDAY_NAMES`），现在是「（国庆节假期）（春节假期）」；名字对不上也算不同步（3 项新测试，三种改坏全抓住）
 - [x] ~~让终端鲸鱼能说主人想让它说的话~~ 加了 `--say`：不给还是随机换台词，给了就一直说这一句；中文按两格算宽度、超宽自动折行，多行保持同样缩进（8 项测试，连「说 40 帧就被换掉」这种改坏也会红）
 - [x] ~~「减少动态效果」得管住整页，不只是眼珠~~ 以前只有视线听它的，光束气泡尾鳍照旧在动；现在 CSS 也停掉环境动画，但自己点按钮的反馈留着（3 项测试，连「一刀切停掉反馈」这种改坏也会红）
