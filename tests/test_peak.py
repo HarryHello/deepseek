@@ -402,6 +402,98 @@ class TestMonthCli(unittest.TestCase):
         self.assertIn("月份", got.stdout + got.stderr)
 
 
+class TestCheapestWindow(unittest.TestCase):
+    """未来两天里最便宜的连续 N 小时——挑窗口不能挑出个更贵的。"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.cal = peak.load_calendar()
+
+    def at(self, text: str) -> datetime:
+        return peak.parse_when(text, CN)
+
+    def test_prefers_off_peak_at_night(self):
+        got = peak.cheapest_window(self.cal, self.at("2026-11-24 08:00"), 3)
+        self.assertEqual(got["start"], self.at("2026-11-24 18:00"))
+        self.assertEqual(got["peak_minutes"], 0)
+        self.assertAlmostEqual(got["cost"], 1.5)
+
+    def test_ties_go_to_the_earliest_start(self):
+        """中午 12 点和晚上 18 点一样便宜，那就选中午——别让人白等六个小时。"""
+        got = peak.cheapest_window(self.cal, self.at("2026-11-24 08:00"), 1)
+        self.assertEqual(got["start"], self.at("2026-11-24 12:00"))
+
+    def test_holiday_is_cheap_everywhere(self):
+        got = peak.cheapest_window(self.cal, self.at("2026-10-05 10:00"), 4)
+        self.assertEqual(got["peak_minutes"], 0)
+        self.assertAlmostEqual(got["cost"], 2.0)
+
+    def test_window_cost_counts_peak_minutes(self):
+        cost, peak_min = peak.window_cost(self.cal, self.at("2026-11-24 09:00"), 180, False)
+        self.assertEqual(peak_min, 180)
+        self.assertAlmostEqual(cost, 3.0)
+
+    def test_window_cost_mixes_peak_and_off_peak(self):
+        # 11:00-13:00：一小时高峰 + 一小时空闲
+        cost, peak_min = peak.window_cost(self.cal, self.at("2026-11-24 11:00"), 120, False)
+        self.assertEqual(peak_min, 60)
+        self.assertAlmostEqual(cost, 1.5)
+
+    def test_start_is_on_the_half_hour_and_in_the_future(self):
+        when = self.at("2026-11-24 08:13")
+        got = peak.cheapest_window(self.cal, when, 2)
+        self.assertGreater(got["start"], when)
+        self.assertEqual(got["start"].minute % 30, 0)
+        self.assertEqual(got["start"].second, 0)
+        self.assertEqual(got["end"] - got["start"], timedelta(hours=2))
+
+    def test_it_never_recommends_a_more_expensive_window(self):
+        """拿一个到处都有高峰的早晨，逐个小时验：算出来的必须是最便宜的。"""
+        when = self.at("2026-11-24 07:00")
+        for hours in (1, 2, 3, 5):
+            with self.subTest(hours=hours):
+                got = peak.cheapest_window(self.cal, when, hours)
+                base = when.replace(second=0, microsecond=0)
+                base += timedelta(minutes=30 - base.minute % 30)
+                worst = 0.0
+                for offset in range(0, 48 * 60 - int(hours * 60) + 1, 30):
+                    cost, _ = peak.window_cost(
+                        self.cal, base + timedelta(minutes=offset), int(hours * 60), False)
+                    worst = max(worst, cost)
+                self.assertLessEqual(got["cost"], worst)
+                self.assertGreaterEqual(got["cost"], hours * 0.5 - 1e-9)
+
+    def test_rejects_silly_durations(self):
+        for hours in (0, -1, 49):
+            with self.subTest(hours=hours):
+                with self.assertRaises(ValueError):
+                    peak.cheapest_window(self.cal, self.at("2026-11-24 08:00"), hours)
+
+
+class TestCheapestCli(unittest.TestCase):
+    def test_prints_the_window(self):
+        out = run_cli("--at", "2026-11-24 08:00", "--cheapest", "3")
+        self.assertIn("最便宜的连续 3 小时", out)
+        self.assertIn("2026-11-24 18:00", out)
+        self.assertIn("省下", out)
+
+    def test_rejects_zero(self):
+        got = subprocess.run(
+            [sys.executable, str(ROOT / "bin" / "peak.py"), "--cheapest", "0"],
+            capture_output=True, text=True, timeout=30,
+        )
+        self.assertNotEqual(got.returncode, 0)
+        self.assertIn("大于 0", got.stdout + got.stderr)
+
+    def test_rejects_more_than_two_days(self):
+        got = subprocess.run(
+            [sys.executable, str(ROOT / "bin" / "peak.py"), "--cheapest", "49"],
+            capture_output=True, text=True, timeout=30,
+        )
+        self.assertNotEqual(got.returncode, 0)
+        self.assertIn("48", got.stdout + got.stderr)
+
+
 class TestDataFile(unittest.TestCase):
     def test_all_lines_are_in_known_years(self):
         """数据文件里只该出现登记过通知天数的年份，混进怪年份要拦住。"""

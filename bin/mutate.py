@@ -105,6 +105,14 @@ MUTATIONS = [
         "why": "同一秒也算过期，体检天天喊重拍",
     },
     {
+        "id": "cheapest-picks-priciest",
+        "file": "bin/peak.py",
+        "old": '        if best is None or cost < best["cost"] - 1e-9:',
+        "new": '        if best is None or cost > best["cost"] + 1e-9:',
+        "tests": ["tests.test_peak"],
+        "why": "「最便宜窗口」反着挑，专挑最贵的",
+    },
+    {
         "id": "whale-say-ignored",
         "file": "bin/whale.py",
         "old": "            if tick % 40 == 0 and not args.say:",

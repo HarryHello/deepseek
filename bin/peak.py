@@ -18,6 +18,7 @@
     python3 bin/peak.py --next 4             # 接下来四次切换
     python3 bin/peak.py --month              # 这个月的峰谷日历
     python3 bin/peak.py --month 2027-02      # 指定月份
+    python3 bin/peak.py --cheapest 3         # 未来两天里最便宜的连续三小时
     python3 bin/peak.py --model pro          # 换一个模型看价格
     python3 bin/peak.py --tz UTC             # 用 UTC 显示
     python3 bin/peak.py --json               # 给脚本用
@@ -286,6 +287,97 @@ def render_switches(when: datetime, cal: Calendar, count: int, makeup_as_peak: b
     return "\n".join(lines)
 
 
+def peak_minutes(cal: Calendar, start: datetime, minutes: int,
+                 makeup_as_peak: bool) -> int:
+    """从 start 开始这 minutes 分钟里，有多少分钟是高峰。"""
+    total = 0
+    cursor = start
+    for _ in range(minutes):
+        if cal.is_peak(cursor, makeup_as_peak):
+            total += 1
+        cursor += timedelta(minutes=1)
+    return total
+
+
+def window_cost(cal: Calendar, start: datetime, minutes: int,
+                makeup_as_peak: bool) -> tuple[float, int]:
+    """这段连续时间的价格当量（单位：小时全价）和其中高峰的分钟数。"""
+    peak = peak_minutes(cal, start, minutes, makeup_as_peak)
+    return (peak + (minutes - peak) * 0.5) / 60, peak
+
+
+def cheapest_window(cal: Calendar, when: datetime, hours: float,
+                    makeup_as_peak: bool = False,
+                    step_minutes: int = 30, horizon_hours: int = 48) -> dict:
+    """未来 horizon 小时里，最便宜的连续 hours 小时从哪儿开始。
+
+    每 step_minutes 分钟试一个开始时间——不追求数学上的最优，
+    只求「比人肉挑的强」，而且能一眼看懂。
+    """
+    minutes = int(round(hours * 60))
+    if minutes <= 0:
+        raise ValueError("时长要大于 0")
+    if minutes > horizon_hours * 60:
+        raise ValueError(f"最多只能找 {horizon_hours} 小时以内的窗口")
+
+    base = when.replace(second=0, microsecond=0)
+    # 从下一个整半点开始试，别推荐「十分钟后」这种来不及收拾的时间
+    base += timedelta(minutes=step_minutes - base.minute % step_minutes)
+    horizon = base + timedelta(hours=horizon_hours)
+
+    # 一分钟一分钟地把「价格当量」累加成前缀和，之后每段窗口就是一次减法
+    prefix = [0.0]
+    cursor = base
+    while cursor < horizon:
+        prefix.append(prefix[-1] + (1.0 if cal.is_peak(cursor, makeup_as_peak) else 0.5))
+        cursor += timedelta(minutes=1)
+
+    best: dict | None = None
+    slots = (horizon - base - timedelta(minutes=minutes)).total_seconds() // 60
+    for offset in range(0, int(slots) + 1, step_minutes):
+        start = base + timedelta(minutes=offset)
+        cost = (prefix[offset + minutes] - prefix[offset]) / 60
+        if best is None or cost < best["cost"] - 1e-9:
+            best = {
+                "start": start,
+                "end": start + timedelta(minutes=minutes),
+                "cost": cost,
+                "peak_minutes": peak_minutes(cal, start, minutes, makeup_as_peak),
+                "minutes": minutes,
+            }
+    return best
+
+
+def render_cheapest(when: datetime, cal: Calendar, hours: float,
+                    makeup_as_peak: bool) -> str:
+    got = cheapest_window(cal, when, hours, makeup_as_peak)
+    start, end = got["start"].astimezone(when.tzinfo), got["end"].astimezone(when.tzinfo)
+    peak_min = got["peak_minutes"]
+    off_min = got["minutes"] - peak_min
+    full = got["minutes"] / 60
+    saved = full - got["cost"]
+    lines = [
+        f"🐋 接下来 48 小时里，最便宜的连续 {fmt_hours(hours)}",
+        "",
+        f"  开始   {stamp(start)}",
+        f"  结束   {stamp(end)}",
+        f"  构成   高峰 {peak_min} 分钟 / 空闲 {off_min} 分钟",
+        f"  花费   相当于 {got['cost']:.2f} 小时全价"
+        f"（全靠高峰要 {full:.2f} 小时）",
+    ]
+    if saved > 0:
+        lines.append(f"  省下   {saved:.2f} 小时全价 ≈ 省 {(saved / full) * 100:.0f}%")
+    else:
+        lines.append("  说明   这段时间本来就没有空闲时段，挑哪天都一样。")
+    return "\n".join(lines)
+
+
+def fmt_hours(hours: float) -> str:
+    if float(hours).is_integer():
+        return f"{int(hours)} 小时"
+    return f"{hours:g} 小时"
+
+
 def parse_month(text: str, today: date) -> tuple[int, int]:
     """把 'YYYY-MM' 解析成 (年, 月)；空串表示今天所在的月份。"""
     s = text.strip()
@@ -425,6 +517,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--next", type=int, default=0, metavar="N", help="列出接下来 N 次切换")
     parser.add_argument("--month", nargs="?", const="", default=None, metavar="YYYY-MM",
                         help="看某个整月的峰谷日历（不给月份＝这个月）")
+    parser.add_argument("--cheapest", type=float, metavar="HOURS",
+                        help="未来 48 小时里，最便宜的连续 HOURS 小时")
     parser.add_argument("--holidays", type=Path, default=DEFAULT_HOLIDAY_FILE, help="自定义节假日表")
     parser.add_argument("--makeup-as-peak", action="store_true",
                         help="把调休上班的周末也算高峰（官方没明说，默认不算）")
@@ -446,7 +540,12 @@ def main(argv: list[str] | None = None) -> int:
 
     when = parse_when(args.at, tz) if args.at else datetime.now(tz)
 
-    if args.month is not None:
+    if args.cheapest is not None:
+        try:
+            print(render_cheapest(when, cal, args.cheapest, args.makeup_as_peak))
+        except ValueError as exc:
+            raise SystemExit(str(exc))
+    elif args.month is not None:
         today = when.astimezone(CN).date()
         year, month = parse_month(args.month, today)
         if args.json:
