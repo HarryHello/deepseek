@@ -6,15 +6,15 @@
       "id": "deepseek-peak-rule",
       "summary": "高峰=北京时间周一至周五 9:00-12:00 / 14:00-18:00（不含法定节假日），其余全为空闲；空闲价是高峰价的一半",
       "source": "https://api-docs.deepseek.com/zh-cn/quick_start/pricing",
-      "checked_at": "2026-10-28",
+      "checked_at": "2026-12-02",
       "recheck_after_days": 60,
-      "note": "2026-10-28 复核：未变（周一至周五不含法定节假日 9:00-12:00 / 14:00-18:00 高峰，其余空闲，空闲价=高峰价一半）"
+      "note": "2026-12-02 复核：未变（同日一次抓取把价格、版本、峰谷规则一起核了）"
     },
     {
       "id": "deepseek-price-flash",
       "summary": "deepseek-flash：缓存命中 0.02/0.04、未命中 1.00/2.00、输出 4.00/8.00（元每百万 tokens，空闲/高峰）",
       "source": "https://api-docs.deepseek.com/zh-cn/quick_start/pricing",
-      "checked_at": "2026-10-28",
+      "checked_at": "2026-12-02",
       "recheck_after_days": 60,
       "prices": {
         "flash": {
@@ -32,13 +32,13 @@
           ]
         }
       },
-      "note": "2026-10-28 复核：未变"
+      "note": "2026-12-02 复核：未变（同日一次抓取把价格、版本、峰谷规则一起核了）"
     },
     {
       "id": "deepseek-price-pro",
       "summary": "deepseek-v4-pro：缓存命中 0.15/0.30、未命中 4.50/9.00、输出 13.50/27.00（元每百万 tokens，空闲/高峰）",
       "source": "https://api-docs.deepseek.com/zh-cn/quick_start/pricing",
-      "checked_at": "2026-10-28",
+      "checked_at": "2026-12-02",
       "recheck_after_days": 60,
       "prices": {
         "pro": {
@@ -56,23 +56,23 @@
           ]
         }
       },
-      "note": "2026-10-28 复核：未变"
+      "note": "2026-12-02 复核：未变（同日一次抓取把价格、版本、峰谷规则一起核了）"
     },
     {
       "id": "deepseek-flash-version",
       "summary": "deepseek-flash 目前指向 DeepSeek-V4.1-Flash-1017（2026-10-17 更新，价格不变）",
       "source": "https://api-docs.deepseek.com/zh-cn/quick_start/pricing",
-      "checked_at": "2026-10-28",
+      "checked_at": "2026-12-02",
       "recheck_after_days": 45,
-      "note": "2026-10-28 复核：仍是 DeepSeek-V4.1-Flash-1017；deepseek-v4-pro 指向 DeepSeek-V4-Pro-0813"
+      "note": "2026-12-02 复核：未变（同日一次抓取把价格、版本、峰谷规则一起核了）"
     },
     {
       "id": "search-fetch-billing",
-      "summary": "Search / Fetch 每 1000 次成功请求 5 元（每次约 0.005 元）；Harness 经 Server 端工具调用自 2026-11-01 00:00 北京时间起按次计费",
+      "summary": "Search / Fetch API 直连仍按每 1000 次成功请求 5 元计费；但自北京时间 2026-11-18 12:00 起，模型调用触发的服务端搜索 / 抓取，工具本身不再按次计费，返回结果按模型 token 用量计费",
       "source": "https://api-docs.deepseek.com/zh-cn/quick_start/pricing",
-      "checked_at": "2026-11-01",
+      "checked_at": "2026-12-02",
       "recheck_after_days": 30,
-      "note": "2026-11-01 生效。免费窗口结束，之后每次联网核对都要花钱；改成长期事实，一个月后再看一眼",
+      "note": "2026-12-02 复核：11-01 起的按次计费只对直连 Search / Fetch API 成立；11-18 12:00 起服务端工具调用不再单独扣费，费用并进 token。所以「每查一次 0.005 元」这个算法已经过时了",
       "effective_since": "2026-11-01T00:00:00+08:00"
     },
     {

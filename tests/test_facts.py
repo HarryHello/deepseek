@@ -142,6 +142,25 @@ class TestStaleness(unittest.TestCase):
         self.assertEqual(fact["effective_since"], "2026-11-01T00:00:00+08:00")
         self.assertIn("计费", fact["summary"])
 
+    def test_each_fact_uses_its_own_recheck_period(self):
+        """周期是每条自己的，不是全台账一个 90 天。
+
+        这条专门防「把 limit 写死成 90」——真出错时，边上的日期测试会跟着日期漂移。
+        """
+        fact = {"id": "x", "checked_at": "2026-01-01", "recheck_after_days": 10}
+        state, _, needs = facts.fact_state(fact, date(2026, 1, 11))
+        self.assertEqual((state, needs), ("ok", 0), "第 10 天还算新鲜（上限是 10）")
+        state, _, needs = facts.fact_state(fact, date(2026, 1, 12))
+        self.assertEqual((state, needs), ("stale", 1), "第 11 天该复核了")
+
+    def test_server_side_tools_are_no_longer_per_call(self):
+        """2026-11-18 12:00 起，模型调用的服务端搜索/抓取不再按次扣费（并进 token）。"""
+        fact = BY_ID["search-fetch-billing"]
+        self.assertIn("2026-11-18", fact["summary"])
+        self.assertIn("不再按次计费", fact["summary"])
+        self.assertIn("token", fact["summary"])
+        self.assertIn("5 元", fact["summary"], "直连 API 的价格仍然要写清楚")
+
     def test_billing_fact_is_ok_after_november(self):
         rows = self.check("2026-11-02")
         self.assertEqual(rows["search-fetch-billing"]["state"], "ok")
@@ -149,7 +168,7 @@ class TestStaleness(unittest.TestCase):
 
     def test_strict_exits_1_when_something_is_due(self):
         self.assertEqual(run_cli("--now", "2026-10-20", "--strict").returncode, 0)
-        self.assertEqual(run_cli("--now", "2027-01-01", "--strict").returncode, 1)
+        self.assertEqual(run_cli("--now", "2027-01-15", "--strict").returncode, 1)
 
     def test_old_facts_go_stale(self):
         rows = self.check("2027-06-01")
