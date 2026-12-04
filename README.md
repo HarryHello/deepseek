@@ -43,7 +43,7 @@
 | `tests/test_home_peak.py` | 主页峰谷小挂件 + 响应式 + 交互 + 视线 + 动态效果 + 节日名（42 项）：清单一致性、同步工具、年份覆盖、JS / Python 对拍、六种视口、换装显隐与季节默认、谷时理由、存档容错、按钮与快捷键、眼珠偏移、30 秒自动刷新、减少动态效果 |
 | `tests/test_home_outfits.py` | 换装一致性：JS 清单 / SVG 分组 / CSS 显隐 / overlay 默认隐藏 / README 顺序（9 项） |
 | `tests/test_readme_claims.py` | README 里每个数字的验证 + 命令能不能照着敲（13 项） |
-| `tests/test_ci_config.py` | CI 与 Makefile 的一致性（8 项） |
+| `tests/test_ci_config.py` | CI 与 Makefile 的一致性（12 项） |
 | `tests/test_asset_check.py` | 对照图过期检查：谁比谁新、缺图不算过期、提示里要有文件名（9 项） |
 | `tests/test_facts.py` | 事实台账（22 项） |
 | `tests/test_code_hygiene.py` | 代码卫生 + `make help` 完整性 + 主页自包含 + 关掉脚本时的提示（17 项） |
@@ -295,7 +295,7 @@ make facts       # 看外部事实台账：谁该复核了
 make help        # 就这几个命令
 ```
 
-目前 265 项，按文件分：
+目前 269 项，按文件分：
 
 | 测试文件 | 项数 | 管什么 |
 | --- | --- | --- |
@@ -307,7 +307,7 @@ make help        # 就这几个命令
 | `test_home_peak.py` | 42 | 主页挂件 + 响应式 + 交互 + 视线 + 动态效果 + 节日名：清单一致性、同步工具、年份覆盖、JS / Python 对拍、六种视口不许裁切、换装显隐与季节默认、谷时理由、存档容错、按钮与快捷键真的连上了、眼珠偏移的上下左右与上限、跨 12:00 自动变成谷时、减少动态效果只停环境动画 |
 | `test_home_outfits.py` | 9 | 换装一致性：JS 清单 / SVG 分组 / CSS 显隐 / overlay 默认隐藏 / README 顺序 |
 | `test_facts.py` | 22 | 事实台账：格式、过期状态机、**以及台账与代码是否一致** |
-| `test_ci_config.py` | 8 | CI 里 `make` 的目标在 Makefile 里真实存在 |
+| `test_ci_config.py` | 12 | CI 里 `make` 的目标在 Makefile 里真实存在 |
 | `test_asset_check.py` | 9 | 对照图过期检查：主页更新才报、缺图不报、同一秒不报、提示里点得出文件名 |
 | `test_code_hygiene.py` | 17 | 代码卫生：未使用的 import、编译、测试覆盖、README 链接、写死的过期日期；`make help` 与 `.PHONY` 对得上；主页必须真是单文件（没有外链、只有一个 script / style） |
 | `test_readme_claims.py` | 13 | README 里的数字必须是真的：测试项数、表情数、衣服数、对拍点数、尺寸数；另外每条 `python3 bin/...` 的 `--flag` 都得真实存在 |
@@ -395,6 +395,17 @@ Go 和 Rust 是给对拍用的：**跑不起来不算失败，但那就等于少
   `ruby -ryaml -e 'YAML.load_file(".github/workflows/ci.yml")'`。
   另外 `tests/test_ci_config.py` 会盯着 CI 里 `make` 的每个目标在 Makefile 里真实存在——
   免得线上红在一个跟代码毫无关系的地方。
+
+**第一次 push 之后，按这个顺序看：**
+
+1. 先看 `工具链自检` 那一步——它只打印版本。Go / Rust 不在就是少了交叉验证（会写一行提示），
+   不算失败，但最好补上。
+2. 再看 `make lint`——gofmt / go vet / rustfmt 本地都过了，线上还红的话基本是版本差异，
+   照里报的文件跑一遍 `make lint` 就能复现。
+3. 最后看 `make test`。浏览器那几组在 Linux 上要能找到 Chrome，找不到会自己跳过（不算红）；
+   真红了先看是哪个测试文件、本地用 `python3 -m unittest tests.test_xxx -v` 单独跑一遍。
+4. 都绿了，就把 README 里「这份 CI 到现在一次都没真跑过」那句话删掉——**别忘了**，
+   它现在由 `tests/test_ci_config.py` 之外的记忆在管，删晚了就又在骗人。
 
 ## 事实台账
 
@@ -605,6 +616,7 @@ python3 bin/peak.py --model flash   # 元 / 百万 tokens，连「现在」那�
 - [x] ~~把这一整套测试接进 CI~~ workflow 和 Makefile 都写好了，**但还没 push，所以一次都没真跑过**
 - [x] ~~让 `make help` 真的靠谱：每个能敲的目标都得有说明~~ 发现 `check-holidays` 没进 `.PHONY`、`clean` 没有说明；补上，并加了 3 项测试盯住「`.PHONY` / 说明 / `make help` 输出」三者一致
 - [x] ~~给峰谷计算器加个整月日历，一眼看出哪几天要早起~~ 加了 `--month`（`make month`）：橙色＝有峰时、绿色＝全天半价、`*` 假日、`+` 调休补班，顺带算出这个月的全价小时数（带 13 项测试）
+- [x] ~~CI 的几条关键假设也该被测试盯住~~ 加了 4 项：Python 版本要和 README 说的、人家验过的一致、必须有 timeout、必须能手动触发、runner 得是 ubuntu；顺手写了「第一次 push 之后按什么顺序看」
 - [x] ~~台账里那条计费事实 30 天到期了，该去核~~ 2026-12-02 核出真变化：11-18 12:00 起服务端搜索/抓取工具调用不再按次计费（并进 token），直连 API 仍 5 元/1000 次；summary 与备注已改，价格/版本/峰谷规则一并复核
 - [x] ~~「什么时候干活最划算」得能算，别拿纸笔挑~~ `bin/peak.py --cheapest 3`：未来 48 小时里最便宜的连续 3 小时，按半小时试、前缀和算钱、同样便宜选最早（11 项测试，四种改坏全抓住）
 - [x] ~~存储被浏览器禁掉时不能把错误甩给主人~~ 把 `localStorage` 换成碰一下就抛错的东西再点按钮：计数照加、衣服照穿、`window.onerror` 一条不响（1 项测试，去掉 try/catch 立刻红）

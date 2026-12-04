@@ -48,6 +48,29 @@ class TestCiConfig(unittest.TestCase):
         major, minor = int(m.group(1)), int(m.group(2))
         self.assertGreaterEqual((major, minor), (3, 9), "zoneinfo 要 3.9 以上")
 
+    def test_ci_python_version_matches_what_we_verified(self):
+        """CI 钉的版本要和 README 里说的、人家实际验过的一致。
+
+        哪天有人把 CI 升到 3.13，README 里「在 3.12 下验过」这句话就变成假的了。
+        """
+        m = re.search(r'python-version:\s*"(\d+\.\d+)"', self.ci)
+        self.assertIsNotNone(m)
+        version = m.group(1)
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertIn(f"Python {version}", readme,
+                      f"CI 用 {version}，README 里却没提这个版本")
+
+    def test_ci_has_a_timeout(self):
+        """卡住的 job 要自己死掉，别占着 6 小时把额度烧完。"""
+        self.assertRegex(self.ci, r"timeout-minutes:\s*\d+")
+
+    def test_ci_can_be_started_by_hand(self):
+        """推之前想先跑一遍？workflow_dispatch 是唯一的手动入口。"""
+        self.assertIn("workflow_dispatch", self.ci)
+
+    def test_ci_uses_a_supported_runner(self):
+        self.assertRegex(self.ci, r"runs-on:\s*ubuntu-")
+
     def test_make_test_actually_runs_unittest(self):
         dry = subprocess.run(["make", "-n", "test"], cwd=ROOT,
                              capture_output=True, text=True, timeout=60)
