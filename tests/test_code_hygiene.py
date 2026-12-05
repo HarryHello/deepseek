@@ -144,6 +144,32 @@ class TestSelfContained(unittest.TestCase):
         self.assertEqual(self.html.count("</html>"), 1)
 
 
+class TestSingleFileCss(unittest.TestCase):
+    """单文件主页没有构建步骤，没人帮着删 CSS——那就让测试当那个「没人」。"""
+
+    def setUp(self):
+        html = (ROOT / "index.html").read_text(encoding="utf-8")
+        self.style = re.search(r"<style>(.*?)</style>", html, re.S).group(1)
+
+    def test_every_custom_property_is_used(self):
+        declared = set(re.findall(r"--([\w-]+)\s*:", self.style))
+        used = set(re.findall(r"var\(--([\w-]+)\)", self.style))
+        unused = sorted(declared - used)
+        self.assertEqual(unused, [], f"这些 CSS 变量定义了却没人用：{unused}")
+
+    def test_every_keyframe_is_referenced(self):
+        defined = set(re.findall(r"@keyframes\s+([\w-]+)", self.style))
+        used = set(re.findall(r"animation(?:-name)?\s*:\s*([\w-]+)", self.style))
+        orphan = sorted(defined - used)
+        self.assertEqual(orphan, [], f"这些动画定义了却没人播：{orphan}")
+
+    def test_every_animation_refers_to_a_defined_keyframe(self):
+        defined = set(re.findall(r"@keyframes\s+([\w-]+)", self.style))
+        used = set(re.findall(r"animation(?:-name)?\s*:\s*([\w-]+)", self.style))
+        missing = sorted(used - defined)
+        self.assertEqual(missing, [], f"这些动画名没定义（浏览器会静默忽略）：{missing}")
+
+
 class TestNoJs(unittest.TestCase):
     """关掉脚本时得说一声——不然主人会以为这页坏了。"""
 
