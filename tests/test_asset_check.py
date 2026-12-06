@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import contextlib
 import io
+import json
 import os
 import pathlib
 import sys
@@ -81,6 +82,50 @@ class TestStaleImages(Fixture):
         self.assertEqual(asset_check.stale_images(self.root), [])
 
 
+class TestGeneratedStamp(Fixture):
+    """拍完图以后记下主页的哈希——这样判断跟 mtime、clone、checkout 都无关了。"""
+
+    def record(self) -> dict:
+        return asset_check.write_stamp(self.root)
+
+    def test_matching_stamp_means_fresh(self):
+        self.make_all(5000, 4900)          # mtime 上主页更新
+        self.record()
+        self.assertEqual(asset_check.stale_images(self.root), [])
+
+    def test_changed_page_makes_every_image_stale(self):
+        self.make_all(5000, 4900)
+        self.record()
+        (self.root / "index.html").write_text("改过了", encoding="utf-8")
+        self.assertEqual(asset_check.stale_images(self.root), list(asset_check.IMAGES))
+
+    def test_missing_images_are_not_listed(self):
+        self.make_all(5000, 4900)
+        self.record()
+        (self.root / asset_check.IMAGES[0]).unlink()
+        (self.root / "index.html").write_text("改过了", encoding="utf-8")
+        got = asset_check.stale_images(self.root)
+        self.assertNotIn(asset_check.IMAGES[0], got)
+        self.assertEqual(len(got), len(asset_check.IMAGES) - 1)
+
+    def test_stamp_records_the_current_hash(self):
+        self.make_all(5000, 4900)
+        path = self.record()
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(payload["sha256"], asset_check.page_hash(self.root))
+        self.assertEqual(payload["images"], list(asset_check.IMAGES))
+
+    def test_corrupt_stamp_falls_back_to_mtime(self):
+        self.make_all(5000, 4900)
+        (self.root / asset_check.STAMP).write_text("这不是 json", encoding="utf-8")
+        self.assertEqual(asset_check.stale_images(self.root), list(asset_check.IMAGES))
+
+    def test_repository_stamp_is_current(self):
+        """仓库里提交的那份记录必须跟现在的主页对得上，否则体检会喊重拍。"""
+        self.assertEqual(asset_check.stale_images(ROOT), [],
+                         "assets/generated.json 过期了，跑 make assets 重拍并提交")
+
+
 class TestCommandLine(Fixture):
     def run_cli(self, *args: str) -> tuple[int, str]:
         buf = io.StringIO()
@@ -101,6 +146,14 @@ class TestCommandLine(Fixture):
         code, out = self.run_cli("--quiet")
         self.assertEqual(code, 0)
         self.assertEqual(out, "")
+
+    def test_write_records_and_clears_the_hint(self):
+        self.make_all(5000, 4900)
+        code, out = self.run_cli("--write")
+        self.assertEqual(code, 0)
+        self.assertIn("记下了", out)
+        code, out = self.run_cli()
+        self.assertEqual((code, out), (0, ""))
 
     def test_nothing_to_say_when_everything_is_fresh(self):
         self.make_all(1000, 2000)

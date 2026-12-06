@@ -44,7 +44,7 @@
 | `tests/test_home_outfits.py` | 换装一致性：JS 清单 / SVG 分组 / CSS 显隐 / overlay 默认隐藏 / README 顺序（9 项） |
 | `tests/test_readme_claims.py` | README 里每个数字的验证 + 命令能不能照着敲（13 项） |
 | `tests/test_ci_config.py` | CI 与 Makefile 的一致性（12 项） |
-| `tests/test_asset_check.py` | 对照图过期检查：谁比谁新、缺图不算过期、提示里要有文件名（9 项） |
+| `tests/test_asset_check.py` | 对照图过期检查：哈希记录、内容变了才算过期、缺图不算、没记录时退回 mtime（16 项） |
 | `tests/test_facts.py` | 事实台账（22 项） |
 | `tests/test_code_hygiene.py` | 代码卫生 + `make help` 完整性 + 主页自包含 + 关掉脚本时的提示 + 单文件 CSS 卫生（20 项） |
 | `tests/test_mutate.py` | 变异测试脚本自己的测试：锚点、还原、判定、命令行、不许依赖外部工具链、mtime 也要还原（15 项） |
@@ -295,7 +295,7 @@ make facts       # 看外部事实台账：谁该复核了
 make help        # 就这几个命令
 ```
 
-目前 272 项，按文件分：
+目前 279 项，按文件分：
 
 | 测试文件 | 项数 | 管什么 |
 | --- | --- | --- |
@@ -308,7 +308,7 @@ make help        # 就这几个命令
 | `test_home_outfits.py` | 9 | 换装一致性：JS 清单 / SVG 分组 / CSS 显隐 / overlay 默认隐藏 / README 顺序 |
 | `test_facts.py` | 22 | 事实台账：格式、过期状态机、**以及台账与代码是否一致** |
 | `test_ci_config.py` | 12 | CI 里 `make` 的目标在 Makefile 里真实存在 |
-| `test_asset_check.py` | 9 | 对照图过期检查：主页更新才报、缺图不报、同一秒不报、提示里点得出文件名 |
+| `test_asset_check.py` | 16 | 对照图过期检查：主页更新才报、缺图不报、同一秒不报、提示里点得出文件名 |
 | `test_code_hygiene.py` | 20 | 代码卫生：未使用的 import、编译、测试覆盖、README 链接、写死的过期日期；`make help` 与 `.PHONY` 对得上；主页必须真是单文件（没有外链、只有一个 script / style） |
 | `test_readme_claims.py` | 13 | README 里的数字必须是真的：测试项数、表情数、衣服数、对拍点数、尺寸数；另外每条 `python3 bin/...` 的 `--flag` 都得真实存在 |
 | `test_mutate.py` | 15 | 变异测试脚本本身：锚点有没有过期、改完能不能还原（连 mtime 一起）、判定会不会反、命令行通不通、刀不许依赖外部工具链 |
@@ -368,7 +368,12 @@ make help        # 就这几个命令
 可 `git status` 说主页一个字都没改。现在连 mtime 一起还原，并加了一条测试盯着。
 
 顺手把那个判断从 Makefile 的一行 shell 搬进了 `bin/asset_check.py`：写在 shell 里没法测，
-搬出来以后可以在临时目录里把「主页更新了 / 图更新了 / 同一秒 / 缺图」几种情况摆出来验（9 项）。
+搬出来以后可以在临时目录里把「主页更新了 / 图更新了 / 同一秒 / 缺图」几种情况摆出来验。
+
+**2026-12-06 又改了一次**：把仓库 clone 到新目录跑体检，它又喊「图过期了」——
+git clone 把所有文件的 mtime 都设成同一秒，按时间比大小纯靠运气。
+现在改成**记内容不记时间**：`make assets` 拍完把主页的 sha256 写进 `assets/generated.json`，
+检查时比哈希；没有这份记录的老仓库才退回按 mtime 比。clone、checkout、编辑器保存都不会再误报。
 
 `make doctor` 还多看一眼：`assets/` 里那五张对照图是不是比 `index.html` 旧。
 旧了会提示跑 `make assets` 重拍——不然改了主页、图还是老样子，没人会记得。
@@ -621,6 +626,7 @@ python3 bin/peak.py --model flash   # 元 / 百万 tokens，连「现在」那�
 - [x] ~~把这一整套测试接进 CI~~ workflow 和 Makefile 都写好了，**但还没 push，所以一次都没真跑过**
 - [x] ~~让 `make help` 真的靠谱：每个能敲的目标都得有说明~~ 发现 `check-holidays` 没进 `.PHONY`、`clean` 没有说明；补上，并加了 3 项测试盯住「`.PHONY` / 说明 / `make help` 输出」三者一致
 - [x] ~~给峰谷计算器加个整月日历，一眼看出哪几天要早起~~ 加了 `--month`（`make month`）：橙色＝有峰时、绿色＝全天半价、`*` 假日、`+` 调休补班，顺带算出这个月的全价小时数（带 13 项测试）
+- [x] ~~对照图检查不能再靠 mtime~~ clone 到新目录一跑就误报（所有文件 mtime 同一秒）；改成 `assets/generated.json` 记主页 sha256，`make assets` 顺手写入（16 项测试，四种改坏全抓住）
 - [x] ~~主页的 CSS 也该有人帮着删~~ 加 3 项卫生测试（变量要用上、keyframes 要有人播、动画名要有定义），顺手删掉三个从没被引用的色板变量
 - [x] ~~CI 的几条关键假设也该被测试盯住~~ 加了 4 项：Python 版本要和 README 说的、人家验过的一致、必须有 timeout、必须能手动触发、runner 得是 ubuntu；顺手写了「第一次 push 之后按什么顺序看」
 - [x] ~~台账里那条计费事实 30 天到期了，该去核~~ 2026-12-02 核出真变化：11-18 12:00 起服务端搜索/抓取工具调用不再按次计费（并进 token），直连 API 仍 5 元/1000 次；summary 与备注已改，价格/版本/峰谷规则一并复核

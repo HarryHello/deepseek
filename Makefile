@@ -71,6 +71,7 @@ assets:          ## 一键重拍所有对照图（换装、表情、视线、预
 	$(MAKE) gaze
 	$(MAKE) preview
 	$(MAKE) responsive
+	python3 bin/asset_check.py --write
 
 clean:           ## 清掉 __pycache__ 和编译出来的二进制
 	find . -name __pycache__ -type d -prune -exec rm -rf {} +
