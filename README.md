@@ -40,7 +40,7 @@
 | `tests/test_peak.py` | 峰谷计算器的测试（55 项） |
 | `tests/test_peak_go.py` | Go / Python 对拍（5 项，没装 go 就跳过） |
 | `tests/test_peak_rs.py` | Rust / Python 对拍（6 项，含 Rust 自带单元测试，没装 rustc 就跳过） |
-| `tests/test_home_peak.py` | 主页峰谷小挂件 + 响应式 + 交互 + 视线 + 动态效果 + 节日名（42 项）：清单一致性、同步工具、年份覆盖、JS / Python 对拍、六种视口、换装显隐与季节默认、谷时理由、存档容错、按钮与快捷键、眼珠偏移、30 秒自动刷新、减少动态效果 |
+| `tests/test_home_peak.py` | 主页峰谷小挂件 + 响应式 + 交互 + 视线 + 动态效果 + 节日名（44 项）：清单一致性、同步工具、年份覆盖、JS / Python 对拍、六种视口、换装显隐与季节默认、谷时理由、存档容错、按钮与快捷键、眼珠偏移、30 秒自动刷新、减少动态效果 |
 | `tests/test_home_outfits.py` | 换装一致性：JS 清单 / SVG 分组 / CSS 显隐 / overlay 默认隐藏 / README 顺序（9 项） |
 | `tests/test_readme_claims.py` | README 里每个数字的验证 + 命令能不能照着敲（13 项） |
 | `tests/test_ci_config.py` | CI 与 Makefile 的一致性（12 项） |
@@ -295,7 +295,7 @@ make facts       # 看外部事实台账：谁该复核了
 make help        # 就这几个命令
 ```
 
-目前 279 项，按文件分：
+目前 281 项，按文件分：
 
 | 测试文件 | 项数 | 管什么 |
 | --- | --- | --- |
@@ -304,7 +304,7 @@ make help        # 就这几个命令
 | `test_peak.py` | 55 | 峰谷计算器的边界、节假日、调休、跨时区、价格表对齐、整月日历排版 |
 | `test_peak_go.py` | 5 | Go 对拍 + `gofmt` / `go vet` |
 | `test_peak_rs.py` | 7 | Rust 对拍、单元测试、零 warning、不许引入外部 crate |
-| `test_home_peak.py` | 42 | 主页挂件 + 响应式 + 交互 + 视线 + 动态效果 + 节日名：清单一致性、同步工具、年份覆盖、JS / Python 对拍、六种视口不许裁切、换装显隐与季节默认、谷时理由、存档容错、按钮与快捷键真的连上了、眼珠偏移的上下左右与上限、跨 12:00 自动变成谷时、减少动态效果只停环境动画 |
+| `test_home_peak.py` | 44 | 主页挂件 + 响应式 + 交互 + 视线 + 动态效果 + 节日名：清单一致性、同步工具、年份覆盖、JS / Python 对拍、六种视口不许裁切、换装显隐与季节默认、谷时理由、存档容错、按钮与快捷键真的连上了、眼珠偏移的上下左右与上限、跨 12:00 自动变成谷时、减少动态效果只停环境动画 |
 | `test_home_outfits.py` | 9 | 换装一致性：JS 清单 / SVG 分组 / CSS 显隐 / overlay 默认隐藏 / README 顺序 |
 | `test_facts.py` | 22 | 事实台账：格式、过期状态机、**以及台账与代码是否一致** |
 | `test_ci_config.py` | 12 | CI 里 `make` 的目标在 Makefile 里真实存在 |
@@ -401,6 +401,10 @@ Go 和 Rust 是给对拍用的：**跑不起来不算失败，但那就等于少
   用 `uv python install 3.12` 装了个 3.12.13，把全部测试（含浏览器那两组）在 3.12 下跑了一遍，
   同样全绿——所以线上就算红，也不会是因为 Python 版本。真没验过的只剩 Linux 上的 Chrome
   和字体路径。
+- **旧 Python 也试过了。** 2026-12-07 用 macOS 自带的 Python **3.9.6** 把 279 项全跑了一遍——
+  一开始红了一条：浏览器给的时间是 `...Z` 结尾，3.11 以前的 `fromisoformat` 不认，
+  测试里现在自己把 `Z` 换成 `+00:00`。工具本身（`peak.py` / `facts.py`）没动过，
+  3.9 照样能跑。
 - 本机没有 YAML 解析器，人家是用 Ruby 自带的 psych 验的语法：
   `ruby -ryaml -e 'YAML.load_file(".github/workflows/ci.yml")'`。
   另外 `tests/test_ci_config.py` 会盯着 CI 里 `make` 的每个目标在 Makefile 里真实存在——
@@ -626,6 +630,7 @@ python3 bin/peak.py --model flash   # 元 / 百万 tokens，连「现在」那�
 - [x] ~~把这一整套测试接进 CI~~ workflow 和 Makefile 都写好了，**但还没 push，所以一次都没真跑过**
 - [x] ~~让 `make help` 真的靠谱：每个能敲的目标都得有说明~~ 发现 `check-holidays` 没进 `.PHONY`、`clean` 没有说明；补上，并加了 3 项测试盯住「`.PHONY` / 说明 / `make help` 输出」三者一致
 - [x] ~~给峰谷计算器加个整月日历，一眼看出哪几天要早起~~ 加了 `--month`（`make month`）：橙色＝有峰时、绿色＝全天半价、`*` 假日、`+` 调休补班，顺带算出这个月的全价小时数（带 13 项测试）
+- [x] ~~换台机器、换个 Python 版本也该跑得动~~ 在干净 clone 里跑了 `make test`/`make lint`（缺 go/rustc 时 4 项跳过、其余全绿）；又用 macOS 自带的 Python 3.9 跑了一遍，抓到 `...Z` 时间戳在 3.11 前解析不了，测试里顺手兼容
 - [x] ~~对照图检查不能再靠 mtime~~ clone 到新目录一跑就误报（所有文件 mtime 同一秒）；改成 `assets/generated.json` 记主页 sha256，`make assets` 顺手写入（16 项测试，四种改坏全抓住）
 - [x] ~~主页的 CSS 也该有人帮着删~~ 加 3 项卫生测试（变量要用上、keyframes 要有人播、动画名要有定义），顺手删掉三个从没被引用的色板变量
 - [x] ~~CI 的几条关键假设也该被测试盯住~~ 加了 4 项：Python 版本要和 README 说的、人家验过的一致、必须有 timeout、必须能手动触发、runner 得是 ubuntu；顺手写了「第一次 push 之后按什么顺序看」

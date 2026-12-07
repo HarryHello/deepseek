@@ -258,7 +258,8 @@ class TestMain(WhaleTestCase):
             self.assertLessEqual(whale.display_width(line.strip()), 80, line)
 
     def test_say_without_a_value_is_rejected(self):
-        with self.assertRaises(SystemExit) as caught:
+        with self.assertRaises(SystemExit) as caught, \
+                contextlib.redirect_stderr(io.StringIO()):
             self.run_main(["--frames", "1", "--say"])
         self.assertNotEqual(caught.exception.code, 0)
 

@@ -23,7 +23,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from datetime import datetime
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -112,9 +112,18 @@ def js_rows(stamps: list[datetime]) -> list[str]:
     return [ln for ln in body.splitlines() if ln.strip()]
 
 
+def parse_iso(text: str) -> datetime:
+    """解析 JS 的 ISO 时间。
+
+    3.11 以前的 fromisoformat 不认结尾的 `Z`（浏览器 toISOString 输出的就是这个），
+    而 macOS 自带的 Python 还是 3.9——顺手兼容掉，别让人在旧机器上跑测试直接崩。
+    """
+    return datetime.fromisoformat(text.replace("Z", "+00:00"))
+
+
 def parse_row(line: str) -> tuple[datetime, str, datetime, str]:
     now, period, nxt, after = line.split("|")
-    return (datetime.fromisoformat(now), period, datetime.fromisoformat(nxt), after)
+    return (parse_iso(now), period, parse_iso(nxt), after)
 
 
 def embedded_names() -> dict[str, str]:
@@ -151,6 +160,18 @@ class TestHolidayNames(unittest.TestCase):
         for day, name in embedded_names().items():
             with self.subTest(day=day):
                 self.assertTrue(name.endswith(("节", "假期")) or name in ("元旦",), name)
+
+
+class TestIsoParsing(unittest.TestCase):
+    def test_parse_iso_accepts_the_z_suffix(self):
+        """浏览器 toISOString 给的是 ...Z；Python 3.11 以前不认，得自己兜。"""
+        got = parse_iso("2026-09-27T16:00:00Z")
+        self.assertEqual(got.utcoffset(), timedelta(0))
+        self.assertEqual(got.year, 2026)
+
+    def test_parse_iso_accepts_an_offset(self):
+        got = parse_iso("2026-09-28T00:00:00+08:00")
+        self.assertEqual(got.utcoffset(), timedelta(hours=8))
 
 
 class TestJsMatchesPython(unittest.TestCase):
