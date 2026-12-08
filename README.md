@@ -30,6 +30,7 @@
 | `data/facts.json` | 事实台账数据（来源、核对日期、复核周期） |
 | `bin/whale_cli.py` | 只会说「嗯」「哼」「才不是」的命令行小助手 |
 | `bin/peak.py` | 峰谷价时段计算器（问人家什么时候便宜，靠它） |
+| `bin/today.py` | 今天的速览：什么日子、现在贵不贵、还剩多少峰时、哪两小时划算 |
 | `bin/peakgo/` | 同一套规则的 Go 实现，专门用来跟上面那份对拍 |
 | `bin/peakrs/` | 同一套规则的 Rust 实现（只用 std，不依赖任何 crate） |
 | `bin/mutate.py` | 变异测试：故意改坏几处源码，确认测试真的会红（`make mutate`） |
@@ -45,6 +46,7 @@
 | `tests/test_readme_claims.py` | README 里每个数字的验证 + 命令能不能照着敲（13 项） |
 | `tests/test_ci_config.py` | CI 与 Makefile 的一致性（12 项） |
 | `tests/test_asset_check.py` | 对照图过期检查：哈希记录、内容变了才算过期、缺图不算、没记录时退回 mtime（16 项） |
+| `tests/test_today.py` | 今天速览：什么日子、还剩多少峰时、划算窗口、台账行（14 项） |
 | `tests/test_facts.py` | 事实台账（22 项） |
 | `tests/test_code_hygiene.py` | 代码卫生 + `make help` 完整性 + 主页自包含 + 关掉脚本时的提示 + 单文件 CSS 卫生（20 项） |
 | `tests/test_mutate.py` | 变异测试脚本自己的测试：锚点、还原、判定、命令行、不许依赖外部工具链、mtime 也要还原（15 项） |
@@ -237,6 +239,25 @@ python3 bin/peak.py --json                    # 给脚本用
 
 （截图里没有颜色——终端里橙色是「要早起的那几天」，绿色是「随便躺」。）
 
+**今天怎么样，一屏看完**
+
+```bash
+make today          # 等于 python3 bin/today.py
+```
+
+```
+🐋 今天：2026 年 11 月 24 日（周二）
+   工作日 · 高峰 9:00-12:00 / 14:00-18:00
+
+   现在　峰时（全价） · 距转谷还有 2 小时 0 分
+   峰时　今天还剩 6 小时
+   划算　12:00-14:00 连续 2 小时，全价 1.00 小时
+
+   台账：7 条全在复核周期内
+```
+
+把 `peak.py`、`--cheapest`、`facts.py` 拼在一屏，早上想「今天什么时候干活」时看它就行。
+
 **「什么时候干活最划算？」**
 
 ```bash
@@ -291,11 +312,12 @@ make assets      # 一键重拍上面所有对照图（换装/表情/视线/预�
 make lint        # gofmt / go vet / rustfmt
 make mutate      # 改坏几处源码，看测试抓不抓得住
 make peak        # 顺便看一眼现在贵不贵
+make today       # 一屏看完今天：什么日子、还剩多少峰时、哪两小时划算
 make facts       # 看外部事实台账：谁该复核了
 make help        # 就这几个命令
 ```
 
-目前 281 项，按文件分：
+目前 295 项，按文件分：
 
 | 测试文件 | 项数 | 管什么 |
 | --- | --- | --- |
@@ -308,7 +330,8 @@ make help        # 就这几个命令
 | `test_home_outfits.py` | 9 | 换装一致性：JS 清单 / SVG 分组 / CSS 显隐 / overlay 默认隐藏 / README 顺序 |
 | `test_facts.py` | 22 | 事实台账：格式、过期状态机、**以及台账与代码是否一致** |
 | `test_ci_config.py` | 12 | CI 里 `make` 的目标在 Makefile 里真实存在 |
-| `test_asset_check.py` | 16 | 对照图过期检查：主页更新才报、缺图不报、同一秒不报、提示里点得出文件名 |
+| `test_asset_check.py` | 16 |
+| `test_today.py` | 14 | 今天速览：工作日/节假日/调休/周末四种日子、五个时间点的剩余峰时、卡片内容、台账行 | 对照图过期检查：主页更新才报、缺图不报、同一秒不报、提示里点得出文件名 |
 | `test_code_hygiene.py` | 20 | 代码卫生：未使用的 import、编译、测试覆盖、README 链接、写死的过期日期；`make help` 与 `.PHONY` 对得上；主页必须真是单文件（没有外链、只有一个 script / style） |
 | `test_readme_claims.py` | 13 | README 里的数字必须是真的：测试项数、表情数、衣服数、对拍点数、尺寸数；另外每条 `python3 bin/...` 的 `--flag` 都得真实存在 |
 | `test_mutate.py` | 15 | 变异测试脚本本身：锚点有没有过期、改完能不能还原（连 mtime 一起）、判定会不会反、命令行通不通、刀不许依赖外部工具链 |
@@ -630,6 +653,7 @@ python3 bin/peak.py --model flash   # 元 / 百万 tokens，连「现在」那�
 - [x] ~~把这一整套测试接进 CI~~ workflow 和 Makefile 都写好了，**但还没 push，所以一次都没真跑过**
 - [x] ~~让 `make help` 真的靠谱：每个能敲的目标都得有说明~~ 发现 `check-holidays` 没进 `.PHONY`、`clean` 没有说明；补上，并加了 3 项测试盯住「`.PHONY` / 说明 / `make help` 输出」三者一致
 - [x] ~~给峰谷计算器加个整月日历，一眼看出哪几天要早起~~ 加了 `--month`（`make month`）：橙色＝有峰时、绿色＝全天半价、`*` 假日、`+` 调休补班，顺带算出这个月的全价小时数（带 13 项测试）
+- [x] ~~早上想「今天怎么样」得敲好几条命令~~ 做了 `bin/today.py`（`make today`）：什么日子、现在贵不贵、今天还剩多少峰时、哪两小时划算、台账有没有到期，一屏看完（14 项测试，三种改坏全抓住）
 - [x] ~~换台机器、换个 Python 版本也该跑得动~~ 在干净 clone 里跑了 `make test`/`make lint`（缺 go/rustc 时 4 项跳过、其余全绿）；又用 macOS 自带的 Python 3.9 跑了一遍，抓到 `...Z` 时间戳在 3.11 前解析不了，测试里顺手兼容
 - [x] ~~对照图检查不能再靠 mtime~~ clone 到新目录一跑就误报（所有文件 mtime 同一秒）；改成 `assets/generated.json` 记主页 sha256，`make assets` 顺手写入（16 项测试，四种改坏全抓住）
 - [x] ~~主页的 CSS 也该有人帮着删~~ 加 3 项卫生测试（变量要用上、keyframes 要有人播、动画名要有定义），顺手删掉三个从没被引用的色板变量

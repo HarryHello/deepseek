@@ -1,7 +1,7 @@
 # 鲸鱼娘小窝的常用命令。
 # CI 里跑的就是 `make lint && make test`——本地怎么样，线上就怎么样。
 
-.PHONY: help test test-py mutate lint peak month facts sync-holidays check-holidays outfits doctor preview responsive moods gaze assets clean
+.PHONY: help test test-py mutate lint peak month today facts sync-holidays check-holidays outfits doctor preview responsive moods gaze assets clean
 
 help:            ## 看看有哪些命令
 	@grep -E '^[a-z-]+:.*?##' $(MAKEFILE_LIST) | sed 's/:.*##/\t/' | column -t -s "$$(printf '\t')"
@@ -13,7 +13,7 @@ test-py:         ## 只跑不需要外部工具链的那部分（go / rustc / �
 	python3 -m unittest tests.test_peak tests.test_whale tests.test_whale_cli \
 	  tests.test_facts tests.test_ci_config tests.test_code_hygiene \
 	  tests.test_readme_claims tests.test_home_outfits tests.test_mutate \
-	  tests.test_asset_check
+	  tests.test_asset_check tests.test_today
 
 mutate:          ## 变异测试：故意改坏几处源码，看测试抓不抓得住（约 10 秒）
 	python3 bin/mutate.py
@@ -31,6 +31,9 @@ peak:            ## 看一眼现在贵不贵
 
 month:           ## 这个月的峰谷日历（make month MONTH=2027-02 看别的月）
 	python3 bin/peak.py --month $(MONTH)
+
+today:           ## 一屏看完今天：什么日子、贵不贵、还剩多少峰时、哪两小时划算
+	python3 bin/today.py
 
 facts:           ## 看外部事实台账：谁该复核了
 	python3 bin/facts.py

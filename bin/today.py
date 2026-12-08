@@ -1,0 +1,116 @@
+#!/usr/bin/env python3
+"""今天的速览：什么日子、现在贵不贵、今天还剩多少峰时、哪两小时最划算。
+
+比一个个敲 `peak.py` / `facts.py` 省事，早上想「今天什么时候干活」时看这一屏就够。
+
+    python3 bin/today.py
+    python3 bin/today.py --at "2026-10-05 10:00"   # 看看别的日子长什么样
+
+只读、不联网、不花钱。
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from datetime import datetime, time, timedelta
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import facts as facts_mod  # noqa: E402
+import peak  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+WEEKDAYS = "一二三四五六日"
+
+
+def day_kind(cal: peak.Calendar, day) -> str:
+    """今天是什么日子，人话版。"""
+    if day in cal.holidays:
+        return f"{cal.names.get(day, '法定节假日')}假期 · 全天半价"
+    if day.weekday() >= 5:
+        if day in cal.makeups:
+            return "调休上班日 · 按周末算（全天半价）"
+        return "周末 · 全天半价"
+    return "工作日 · 高峰 9:00-12:00 / 14:00-18:00"
+
+
+def peak_minutes_left(cal: peak.Calendar, when: datetime, makeup: bool = False) -> int:
+    """从 now 到今晚 24:00，还有多少分钟是高峰。"""
+    local = when.astimezone(peak.CN)
+    end = datetime.combine(local.date() + timedelta(days=1), time(0, 0), tzinfo=peak.CN)
+    cursor = local.replace(second=0, microsecond=0)
+    total = 0
+    while cursor < end:
+        if cal.is_peak(cursor, makeup):
+            total += 1
+        cursor += timedelta(minutes=1)
+    return total
+
+
+def fmt_minutes(total: int) -> str:
+    hours, minutes = divmod(total, 60)
+    if hours and minutes:
+        return f"{hours} 小时 {minutes} 分"
+    if hours:
+        return f"{hours} 小时"
+    return f"{minutes} 分"
+
+
+def ledger_line(today) -> str:
+    try:
+        data = facts_mod.load_facts()
+    except (FileNotFoundError, ValueError):
+        return "台账：读不出来"
+    due = 0
+    for fact in data["facts"]:
+        _, _, needs = facts_mod.fact_state(fact, today)
+        due += needs
+    fresh = len(data["facts"]) - due
+    if due:
+        return f"台账：{fresh} 条新鲜，{due} 条该复核了（跑 make facts 看）"
+    return f"台账：{fresh} 条全在复核周期内"
+
+
+def render(when: datetime, cal: peak.Calendar) -> str:
+    local = when.astimezone(peak.CN)
+    day = local.date()
+    is_peak = cal.is_peak(when)
+    switch, after = cal.next_switch(when)
+    gap = peak.human_delta((switch - when).total_seconds())
+    left = peak_minutes_left(cal, when)
+    cheap = peak.cheapest_window(cal, when, 2)
+
+    lines = [
+        f"🐋 今天：{day.year} 年 {day.month} 月 {day.day} 日"
+        f"（周{WEEKDAYS[day.weekday()]}）",
+        f"   {day_kind(cal, day)}",
+        "",
+        f"   现在　{'峰时（全价）' if is_peak else '谷时（半价）'}"
+        f" · 距转{'谷' if is_peak else '峰'}还有 {gap}",
+        f"   峰时　今天还剩 {fmt_minutes(left)}"
+        + ("（已经没有了）" if left == 0 else ""),
+        f"   划算　{cheap['start']:%H:%M}-{cheap['end']:%H:%M}"
+        f" 连续 2 小时，全价 {cheap['cost']:.2f} 小时",
+        "",
+        f"   {ledger_line(day)}",
+    ]
+    return "\n".join(lines)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="今天的速览")
+    parser.add_argument("--at", metavar="WHEN", help="查某个时刻，如 '2026-10-05 10:00'")
+    parser.add_argument("--tz", default="Asia/Shanghai", help="显示用的时区")
+    args = parser.parse_args(argv)
+
+    cal = peak.load_calendar()
+    when = peak.parse_when(args.at, __import__("zoneinfo").ZoneInfo(args.tz)) if args.at \
+        else datetime.now(__import__("zoneinfo").ZoneInfo(args.tz))
+    print(render(when, cal))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
