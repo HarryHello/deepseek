@@ -108,12 +108,43 @@ class TestRender(unittest.TestCase):
         self.assertIn(f"{len(data['facts'])} 条", out)
 
 
+class TestOneline(unittest.TestCase):
+    """状态栏版：一行，别换行，别啰嗦。"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.cal = peak.load_calendar()
+
+    def one(self, text: str) -> str:
+        return today.render_oneline(peak.parse_when(text, CN), self.cal)
+
+    def test_it_is_one_line(self):
+        got = self.one("2026-11-24 10:00")
+        self.assertNotIn("\n", got)
+        self.assertIn("11-24 周二", got)
+        self.assertIn("距转谷", got)
+
+    def test_it_mentions_remaining_peak_time(self):
+        self.assertIn("还剩 6 小时峰时", self.one("2026-11-24 10:00"))
+
+    def test_it_skips_the_remaining_part_when_there_is_none(self):
+        got = self.one("2026-11-24 19:00")
+        self.assertNotIn("还剩", got)
+        self.assertIn("谷时", got)
+
+
 class TestCli(unittest.TestCase):
     def test_runs_and_prints_a_card(self):
         got = run_cli("--at", "2026-11-24 10:00")
         self.assertEqual(got.returncode, 0, got.stderr)
         self.assertIn("今天：2026 年 11 月 24 日", got.stdout)
         self.assertIn("台账", got.stdout)
+
+    def test_oneline_prints_exactly_one_line(self):
+        got = run_cli("--oneline", "--at", "2026-11-24 10:00")
+        self.assertEqual(got.returncode, 0, got.stderr)
+        self.assertEqual(len(got.stdout.strip().splitlines()), 1)
+        self.assertIn("峰时", got.stdout)
 
     def test_bad_time_is_rejected(self):
         got = run_cli("--at", "昨天下午")

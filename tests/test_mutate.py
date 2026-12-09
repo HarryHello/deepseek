@@ -14,6 +14,7 @@ from __future__ import annotations
 import pathlib
 import subprocess
 import sys
+import types
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -94,6 +95,30 @@ class TestEvaluate(unittest.TestCase):
         before = path.stat().st_mtime_ns
         mutate.evaluate(self.pick(), runner=lambda _mods: True)
         self.assertEqual(path.stat().st_mtime_ns, before)
+
+    def test_tests_pass_never_writes_bytecode(self):
+        """跑变异测试的子进程不许写 pyc——否则还原后可能用到改坏版本的缓存。"""
+        seen: dict = {}
+        original = mutate.subprocess.run
+
+        def fake_run(cmd, **kwargs):
+            seen.update(kwargs)
+            return types.SimpleNamespace(returncode=0, stdout="", stderr="")
+
+        mutate.subprocess.run = fake_run
+        try:
+            mutate.tests_pass(["tests.test_whale"])
+        finally:
+            mutate.subprocess.run = original
+        self.assertEqual(seen["env"].get("PYTHONDONTWRITEBYTECODE"), "1")
+
+    def test_restoring_clears_the_bytecode_cache(self):
+        cache = ROOT / "bin" / "__pycache__"
+        cache.mkdir(exist_ok=True)
+        marker = cache / "stale-marker.pyc"
+        marker.write_bytes(b"stale")
+        mutate.evaluate(self.pick(), runner=lambda _mods: True)
+        self.assertFalse(marker.exists(), "还原以后该把这一层的 pyc 清掉")
 
     def test_source_is_restored_after_a_normal_run(self):
         path = ROOT / "bin" / "peak.py"

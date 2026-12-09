@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -155,10 +156,16 @@ def anchor_count(mutation: dict) -> int:
 
 
 def tests_pass(modules: list[str]) -> bool:
-    """跑一组测试，全过返回 True。"""
+    """跑一组测试，全过返回 True。
+
+    这里必须关掉字节码缓存：被测的那份源码此刻是「改坏的」，如果让子进程把 pyc 写下来，
+    还原以后可能拿到同一个大小、同一秒的旧 pyc，跑的还是坏代码——
+    2026-12-09 就被这个坑咬过一次（变异测试说「抓住」了，后来真跑反而挂了）。
+    """
     got = subprocess.run(
         [sys.executable, "-m", "unittest", *modules, "-q"],
         cwd=ROOT, capture_output=True, text=True, timeout=600,
+        env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
     )
     return got.returncode == 0
 
@@ -180,6 +187,8 @@ def evaluate(mutation: dict, runner=tests_pass) -> str:
         # 连修改时间一起还原：`make doctor` 靠 mtime 判断对照图有没有过期，
         # 要是这里把 index.html 摸新了，体检就会天天喊「图过期了」。
         os.utime(path, ns=(stat.st_atime_ns, stat.st_mtime_ns))
+        # 顺手把这一层的字节码缓存清掉：万一之前哪次跑留下了改坏版本的 pyc
+        shutil.rmtree(path.parent / "__pycache__", ignore_errors=True)
     if path.read_text(encoding="utf-8") != original:
         raise SystemExit(f"{mutation['file']} 没还原干净，快去看一眼！")
     return SURVIVED if passed else CAUGHT

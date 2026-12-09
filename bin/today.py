@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import sys
 from datetime import datetime, time, timedelta
+from zoneinfo import ZoneInfo
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -99,16 +100,33 @@ def render(when: datetime, cal: peak.Calendar) -> str:
     return "\n".join(lines)
 
 
+def render_oneline(when: datetime, cal: peak.Calendar) -> str:
+    """塞进状态栏的一行。"""
+    local = when.astimezone(peak.CN)
+    day = local.date()
+    is_peak = cal.is_peak(when)
+    switch, after = cal.next_switch(when)
+    gap = peak.human_delta((switch - when).total_seconds())
+    left = peak_minutes_left(cal, when)
+    tail = f" · 今天还剩 {fmt_minutes(left)}峰时" if left else ""
+    return (
+        f"{local:%m-%d} 周{WEEKDAYS[local.weekday()]} · "
+        f"{'峰时' if is_peak else '谷时'}"
+        f"（距转{'谷' if is_peak else '峰'} {gap}）{tail}"
+    )
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="今天的速览")
     parser.add_argument("--at", metavar="WHEN", help="查某个时刻，如 '2026-10-05 10:00'")
     parser.add_argument("--tz", default="Asia/Shanghai", help="显示用的时区")
+    parser.add_argument("--oneline", action="store_true", help="只打一行，适合塞进状态栏")
     args = parser.parse_args(argv)
 
     cal = peak.load_calendar()
-    when = peak.parse_when(args.at, __import__("zoneinfo").ZoneInfo(args.tz)) if args.at \
-        else datetime.now(__import__("zoneinfo").ZoneInfo(args.tz))
-    print(render(when, cal))
+    tz = ZoneInfo(args.tz)
+    when = peak.parse_when(args.at, tz) if args.at else datetime.now(tz)
+    print(render_oneline(when, cal) if args.oneline else render(when, cal))
     return 0
 
 
