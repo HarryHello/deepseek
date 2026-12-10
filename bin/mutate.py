@@ -114,6 +114,30 @@ MUTATIONS = [
         "why": "「最便宜窗口」反着挑，专挑最贵的",
     },
     {
+        "id": "today-wrong-label",
+        "file": "bin/today.py",
+        "old": "f\"{'峰时' if is_peak else '谷时'}\"",
+        "new": "f\"{'谷时' if is_peak else '峰时'}\"",
+        "tests": ["tests.test_today"],
+        "why": "今天速览把峰时谷时说反了",
+    },
+    {
+        "id": "today-drop-ledger",
+        "file": "bin/today.py",
+        "old": '        f"   {ledger_line(day)}",',
+        "new": '        "",',
+        "tests": ["tests.test_today"],
+        "why": "速览里把台账那一行吞掉",
+    },
+    {
+        "id": "asset-ignore-stamp",
+        "file": "bin/asset_check.py",
+        "old": "    stamp = read_stamp(root)\n    if stamp is not None:",
+        "new": "    stamp = None\n    if stamp is not None:",
+        "tests": ["tests.test_asset_check"],
+        "why": "对照图检查无视哈希记录，退回 mtime 误报",
+    },
+    {
         "id": "whale-say-ignored",
         "file": "bin/whale.py",
         "old": "            if tick % 40 == 0 and not args.say:",
@@ -194,6 +218,21 @@ def evaluate(mutation: dict, runner=tests_pass) -> str:
     return SURVIVED if passed else CAUGHT
 
 
+def dirty_targets(root: Path = ROOT, files: list[str] | None = None) -> list[str]:
+    """跑完之后还跟 HEAD 不一样的那些文件（说明没还原干净）。"""
+    if files is None:
+        files = sorted({m["file"] for m in MUTATIONS})
+    dirty = []
+    for rel in files:
+        got = subprocess.run(["git", "diff", "--quiet", "--", rel], cwd=root,
+                             capture_output=True)
+        if got.returncode == 1:
+            dirty.append(rel)
+        elif got.returncode not in (0, 1):
+            return []          # 不是 git 仓库？那就不查了
+    return dirty
+
+
 def check_all() -> list[str]:
     """返回锚点已经对不上的那些刀的名字。"""
     return [m["id"] for m in MUTATIONS if anchor_count(m) != 1]
@@ -234,6 +273,11 @@ def main(argv: list[str] | None = None) -> int:
         print(f"  {mark}  {m['id']:<28} {m['why']}")
         if verdict != CAUGHT:
             survived.append(m["id"])
+
+    leftover = dirty_targets()
+    if leftover:
+        print(f"⚠ 跑完这些文件还是脏的，可能没还原干净：{'、'.join(leftover)}")
+        return 1
 
     print()
     if survived:

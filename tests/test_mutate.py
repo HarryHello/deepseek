@@ -14,6 +14,7 @@ from __future__ import annotations
 import pathlib
 import subprocess
 import sys
+import tempfile
 import types
 import unittest
 
@@ -125,6 +126,40 @@ class TestEvaluate(unittest.TestCase):
         before = path.read_text(encoding="utf-8")
         mutate.evaluate(self.pick(), runner=lambda _mods: True)
         self.assertEqual(path.read_text(encoding="utf-8"), before)
+
+
+class TestLeftoverCheck(unittest.TestCase):
+    """跑完以后要是文件还跟 HEAD 不一样，说明没还原干净——得喊出来。"""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory(prefix="mutate-dirty-")
+        self.root = pathlib.Path(self._tmp.name)
+        self.file = self.root / "thing.py"
+        self.file.write_text("x = 1\n", encoding="utf-8")
+        subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
+        subprocess.run(["git", "add", "thing.py"], cwd=self.root, check=True)
+        subprocess.run(["git", "-c", "user.email=a@b", "-c", "user.name=t",
+                        "commit", "-qm", "init"], cwd=self.root, check=True)
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def test_clean_tree_reports_nothing(self):
+        self.assertEqual(mutate.dirty_targets(self.root, ["thing.py"]), [])
+
+    def test_modified_file_is_reported(self):
+        self.file.write_text("x = 2\n", encoding="utf-8")
+        self.assertEqual(mutate.dirty_targets(self.root, ["thing.py"]), ["thing.py"])
+
+    def test_untracked_file_is_not_reported(self):
+        (self.root / "new.py").write_text("y = 1\n", encoding="utf-8")
+        self.assertEqual(mutate.dirty_targets(self.root, ["thing.py"]), [])
+
+    def test_non_git_directory_is_ignored(self):
+        with tempfile.TemporaryDirectory(prefix="mutate-nogit-") as tmp:
+            path = pathlib.Path(tmp) / "thing.py"
+            path.write_text("x = 1\n", encoding="utf-8")
+            self.assertEqual(mutate.dirty_targets(pathlib.Path(tmp), ["thing.py"]), [])
 
 
 class TestCommandLine(unittest.TestCase):
