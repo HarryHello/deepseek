@@ -133,6 +133,28 @@ class TestOneline(unittest.TestCase):
         self.assertIn("谷时", got)
 
 
+class TestYearCoverage(unittest.TestCase):
+    """节假日表没覆盖的年份，速览也得说一声——不然会一本正经地算错。"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.cal = peak.load_calendar()
+
+    def test_render_warns_about_a_missing_year(self):
+        out = today.render(peak.parse_when("2028-03-01 10:00", CN), self.cal)
+        self.assertIn("没有 2028 年的数据", out)
+        self.assertIn("cn-holidays.txt", out)
+
+    def test_render_is_quiet_for_covered_years(self):
+        out = today.render(peak.parse_when("2026-12-11 10:00", CN), self.cal)
+        self.assertNotIn("⚠", out)
+
+    def test_oneline_warns_too(self):
+        got = today.render_oneline(peak.parse_when("2028-03-01 10:00", CN), self.cal)
+        self.assertIn("2028 年数据未更新", got)
+        self.assertNotIn("\n", got)
+
+
 class TestCli(unittest.TestCase):
     def test_runs_and_prints_a_card(self):
         got = run_cli("--at", "2026-11-24 10:00")

@@ -114,6 +114,14 @@ MUTATIONS = [
         "why": "「最便宜窗口」反着挑，专挑最贵的",
     },
     {
+        "id": "today-no-year-warning",
+        "file": "bin/today.py",
+        "old": "    if missing is not None:\n        lines += [",
+        "new": "    if False:\n        lines += [",
+        "tests": ["tests.test_today"],
+        "why": "节假日表没覆盖的年份，速览不再提醒",
+    },
+    {
         "id": "today-wrong-label",
         "file": "bin/today.py",
         "old": "f\"{'峰时' if is_peak else '谷时'}\"",
@@ -218,19 +226,19 @@ def evaluate(mutation: dict, runner=tests_pass) -> str:
     return SURVIVED if passed else CAUGHT
 
 
-def dirty_targets(root: Path = ROOT, files: list[str] | None = None) -> list[str]:
-    """跑完之后还跟 HEAD 不一样的那些文件（说明没还原干净）。"""
-    if files is None:
-        files = sorted({m["file"] for m in MUTATIONS})
-    dirty = []
-    for rel in files:
-        got = subprocess.run(["git", "diff", "--quiet", "--", rel], cwd=root,
-                             capture_output=True)
-        if got.returncode == 1:
-            dirty.append(rel)
-        elif got.returncode not in (0, 1):
-            return []          # 不是 git 仓库？那就不查了
-    return dirty
+def snapshot(files: list[str], root: Path = ROOT) -> dict[str, bytes]:
+    """跑之前把每个待改文件的内容记下来。"""
+    return {rel: (root / rel).read_bytes() for rel in files}
+
+
+def leftover_mutations(before: dict[str, bytes], root: Path = ROOT) -> list[str]:
+    """跑完之后内容跟跑之前不一样的文件（说明没还原干净）。
+
+    比的是内容，不是 git 状态——工作区本来就有没提交的改动也很正常，
+    那些不该被当成「没还原」。
+    """
+    return [rel for rel, was in before.items()
+            if (root / rel).read_bytes() != was]
 
 
 def check_all() -> list[str]:
@@ -265,6 +273,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     picked = [m for m in MUTATIONS if not args.only or m["id"] == args.only]
+    before = snapshot(sorted({m["file"] for m in picked}))
     print(f"🐋 变异测试：{len(picked)} 刀，看测试抓不抓得住\n")
     survived = []
     for m in picked:
@@ -274,7 +283,7 @@ def main(argv: list[str] | None = None) -> int:
         if verdict != CAUGHT:
             survived.append(m["id"])
 
-    leftover = dirty_targets()
+    leftover = leftover_mutations(before)
     if leftover:
         print(f"⚠ 跑完这些文件还是脏的，可能没还原干净：{'、'.join(leftover)}")
         return 1

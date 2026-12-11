@@ -129,37 +129,35 @@ class TestEvaluate(unittest.TestCase):
 
 
 class TestLeftoverCheck(unittest.TestCase):
-    """跑完以后要是文件还跟 HEAD 不一样，说明没还原干净——得喊出来。"""
+    """跑完以后内容跟跑之前不一样，说明没还原干净——得喊出来。"""
 
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory(prefix="mutate-dirty-")
         self.root = pathlib.Path(self._tmp.name)
         self.file = self.root / "thing.py"
         self.file.write_text("x = 1\n", encoding="utf-8")
-        subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
-        subprocess.run(["git", "add", "thing.py"], cwd=self.root, check=True)
-        subprocess.run(["git", "-c", "user.email=a@b", "-c", "user.name=t",
-                        "commit", "-qm", "init"], cwd=self.root, check=True)
 
     def tearDown(self):
         self._tmp.cleanup()
 
-    def test_clean_tree_reports_nothing(self):
-        self.assertEqual(mutate.dirty_targets(self.root, ["thing.py"]), [])
+    def test_untouched_files_are_fine(self):
+        before = mutate.snapshot(["thing.py"], self.root)
+        self.assertEqual(mutate.leftover_mutations(before, self.root), [])
 
-    def test_modified_file_is_reported(self):
+    def test_changed_file_is_reported(self):
+        before = mutate.snapshot(["thing.py"], self.root)
         self.file.write_text("x = 2\n", encoding="utf-8")
-        self.assertEqual(mutate.dirty_targets(self.root, ["thing.py"]), ["thing.py"])
+        self.assertEqual(mutate.leftover_mutations(before, self.root), ["thing.py"])
 
-    def test_untracked_file_is_not_reported(self):
-        (self.root / "new.py").write_text("y = 1\n", encoding="utf-8")
-        self.assertEqual(mutate.dirty_targets(self.root, ["thing.py"]), [])
+    def test_bigger_and_smaller_edits_are_both_reported(self):
+        before = mutate.snapshot(["thing.py"], self.root)
+        self.file.write_text("x = 1\ny = 2\n", encoding="utf-8")
+        self.assertEqual(mutate.leftover_mutations(before, self.root), ["thing.py"])
 
-    def test_non_git_directory_is_ignored(self):
-        with tempfile.TemporaryDirectory(prefix="mutate-nogit-") as tmp:
-            path = pathlib.Path(tmp) / "thing.py"
-            path.write_text("x = 1\n", encoding="utf-8")
-            self.assertEqual(mutate.dirty_targets(pathlib.Path(tmp), ["thing.py"]), [])
+    def test_other_files_are_ignored(self):
+        before = mutate.snapshot(["thing.py"], self.root)
+        (self.root / "other.py").write_text("z = 1\n", encoding="utf-8")
+        self.assertEqual(mutate.leftover_mutations(before, self.root), [])
 
 
 class TestCommandLine(unittest.TestCase):

@@ -74,6 +74,12 @@ def ledger_line(today) -> str:
     return f"台账：{fresh} 条全在复核周期内"
 
 
+def year_missing(cal: peak.Calendar, when: datetime) -> int | None:
+    """今天所在的年份，节假日表里有没有？没有就返回那个年份。"""
+    year = when.astimezone(peak.CN).year
+    return None if year in cal.years else year
+
+
 def render(when: datetime, cal: peak.Calendar) -> str:
     local = when.astimezone(peak.CN)
     day = local.date()
@@ -97,6 +103,13 @@ def render(when: datetime, cal: peak.Calendar) -> str:
         "",
         f"   {ledger_line(day)}",
     ]
+    missing = year_missing(cal, when)
+    if missing is not None:
+        lines += [
+            "",
+            f"   ⚠ 节假日表里没有 {missing} 年的数据，节假日那几天可能算错。",
+            f"     更新 data/cn-holidays.txt 再跑 make sync-holidays。",
+        ]
     return "\n".join(lines)
 
 
@@ -109,10 +122,12 @@ def render_oneline(when: datetime, cal: peak.Calendar) -> str:
     gap = peak.human_delta((switch - when).total_seconds())
     left = peak_minutes_left(cal, when)
     tail = f" · 今天还剩 {fmt_minutes(left)}峰时" if left else ""
+    missing = year_missing(cal, when)
+    warn = f" ⚠ {missing} 年数据未更新" if missing is not None else ""
     return (
         f"{local:%m-%d} 周{WEEKDAYS[local.weekday()]} · "
         f"{'峰时' if is_peak else '谷时'}"
-        f"（距转{'谷' if is_peak else '峰'} {gap}）{tail}"
+        f"（距转{'谷' if is_peak else '峰'} {gap}）{tail}{warn}"
     )
 
 
