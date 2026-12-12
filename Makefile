@@ -1,7 +1,7 @@
 # 鲸鱼娘小窝的常用命令。
 # CI 里跑的就是 `make lint && make test`——本地怎么样，线上就怎么样。
 
-.PHONY: help test test-py mutate lint peak month today facts sync-holidays check-holidays outfits doctor preview responsive moods gaze assets clean
+.PHONY: help test test-py mutate ci lint peak month today facts sync-holidays check-holidays outfits doctor preview responsive moods gaze assets clean
 
 help:            ## 看看有哪些命令
 	@grep -E '^[a-z-]+:.*?##' $(MAKEFILE_LIST) | sed 's/:.*##/\t/' | column -t -s "$$(printf '\t')"
@@ -17,6 +17,12 @@ test-py:         ## 只跑不需要外部工具链的那部分（go / rustc / �
 
 mutate:          ## 变异测试：故意改坏几处源码，看测试抓不抓得住（约 10 秒）
 	python3 bin/mutate.py
+
+ci:              ## 在干净 clone 里跑一遍 CI 的两条命令（只跑已提交的内容，约 1 分钟）
+	@tmp=$$(mktemp -d) || exit 1; \
+	trap 'rm -rf "$$tmp"' EXIT; \
+	git clone -q . "$$tmp/repo" || exit 1; \
+	$(MAKE) -C "$$tmp/repo" lint && $(MAKE) -C "$$tmp/repo" test
 
 lint:            ## 源码检查：gofmt / go vet / rustfmt
 	@cd bin/peakgo && files="$$(gofmt -l .)"; \

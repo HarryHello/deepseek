@@ -44,7 +44,7 @@
 | `tests/test_home_peak.py` | 主页峰谷小挂件 + 响应式 + 交互 + 视线 + 动态效果 + 节日名（44 项）：清单一致性、同步工具、年份覆盖、JS / Python 对拍、六种视口、换装显隐与季节默认、谷时理由、存档容错、按钮与快捷键、眼珠偏移、30 秒自动刷新、减少动态效果 |
 | `tests/test_home_outfits.py` | 换装一致性：JS 清单 / SVG 分组 / CSS 显隐 / overlay 默认隐藏 / README 顺序（9 项） |
 | `tests/test_readme_claims.py` | README 里每个数字的验证 + 命令能不能照着敲（13 项） |
-| `tests/test_ci_config.py` | CI 与 Makefile 的一致性（12 项） |
+| `tests/test_ci_config.py` | CI 与 Makefile 的一致性（14 项） |
 | `tests/test_asset_check.py` | 对照图过期检查：哈希记录、内容变了才算过期、缺图不算、没记录时退回 mtime（16 项） |
 | `tests/test_today.py` | 今天速览：什么日子、还剩多少峰时、划算窗口、台账行、状态栏一行版、年份没覆盖时提醒（21 项） |
 | `tests/test_facts.py` | 事实台账（22 项） |
@@ -314,6 +314,7 @@ python3 bin/peak.py --cheapest 3        # 未来 48 小时里最便宜的连续 
 make test        # 全部；Go / Rust / 浏览器不在的话那几项自动跳过
 make test-py     # 只跑不需要外部工具链的那部分，1 秒出结果
 make doctor      # 一键体检：峰谷 + 台账 + 节假日同步 + 快速测试 + 对照图过期提示（本地、不联网）
+make ci          # 在干净 clone 里跑一遍 CI 的两条命令（只跑已提交的内容）
 make preview     # 重拍主页预览图 assets/preview.png（需要无头 Chrome）
 make responsive  # 重拍手机竖屏 / 横屏对照图 assets/responsive.png（需要无头 Chrome）
 make moods       # 重拍六种表情对照图 assets/moods.png（需要无头 Chrome + Pillow）
@@ -327,7 +328,7 @@ make facts       # 看外部事实台账：谁该复核了
 make help        # 就这几个命令
 ```
 
-目前 308 项，按文件分：
+目前 310 项，按文件分：
 
 | 测试文件 | 项数 | 管什么 |
 | --- | --- | --- |
@@ -339,7 +340,7 @@ make help        # 就这几个命令
 | `test_home_peak.py` | 44 | 主页挂件 + 响应式 + 交互 + 视线 + 动态效果 + 节日名：清单一致性、同步工具、年份覆盖、JS / Python 对拍、六种视口不许裁切、换装显隐与季节默认、谷时理由、存档容错、按钮与快捷键真的连上了、眼珠偏移的上下左右与上限、跨 12:00 自动变成谷时、减少动态效果只停环境动画 |
 | `test_home_outfits.py` | 9 | 换装一致性：JS 清单 / SVG 分组 / CSS 显隐 / overlay 默认隐藏 / README 顺序 |
 | `test_facts.py` | 22 | 事实台账：格式、过期状态机、**以及台账与代码是否一致** |
-| `test_ci_config.py` | 12 | CI 里 `make` 的目标在 Makefile 里真实存在 |
+| `test_ci_config.py` | 14 | CI 里 `make` 的目标在 Makefile 里真实存在 |
 | `test_asset_check.py` | 16 |
 | `test_today.py` | 21 | 今天速览：工作日/节假日/调休/周末四种日子、五个时间点的剩余峰时、卡片内容、台账行 | 对照图过期检查：主页更新才报、缺图不报、同一秒不报、提示里点得出文件名 |
 | `test_code_hygiene.py` | 20 | 代码卫生：未使用的 import、编译、测试覆盖、README 链接、写死的过期日期；`make help` 与 `.PHONY` 对得上；主页必须真是单文件（没有外链、只有一个 script / style） |
@@ -451,6 +452,10 @@ Go 和 Rust 是给对拍用的：**跑不起来不算失败，但那就等于少
   `ruby -ryaml -e 'YAML.load_file(".github/workflows/ci.yml")'`。
   另外 `tests/test_ci_config.py` 会盯着 CI 里 `make` 的每个目标在 Makefile 里真实存在——
   免得线上红在一个跟代码毫无关系的地方。
+
+推之前想先预演一遍？`make ci` 会把仓库 clone 到临时目录，在**只含已提交内容**的树上
+跑 `make lint && make test`——本地有没提交的改动也不影响这次预演，
+这正是线上会拿到的样子。跑完自动删临时目录。
 
 **第一次 push 之后，按这个顺序看：**
 
@@ -672,6 +677,7 @@ python3 bin/peak.py --model flash   # 元 / 百万 tokens，连「现在」那�
 - [x] ~~把这一整套测试接进 CI~~ workflow 和 Makefile 都写好了，**但还没 push，所以一次都没真跑过**
 - [x] ~~让 `make help` 真的靠谱：每个能敲的目标都得有说明~~ 发现 `check-holidays` 没进 `.PHONY`、`clean` 没有说明；补上，并加了 3 项测试盯住「`.PHONY` / 说明 / `make help` 输出」三者一致
 - [x] ~~给峰谷计算器加个整月日历，一眼看出哪几天要早起~~ 加了 `--month`（`make month`）：橙色＝有峰时、绿色＝全天半价、`*` 假日、`+` 调休补班，顺带算出这个月的全价小时数（带 13 项测试）
+- [x] ~~推之前想先预演一遍 CI~~ 加了 `make ci`：clone 到临时目录、在只含已提交内容的树上跑 lint + test，跑完自动删；实测 33 秒、308 项全绿（2 项测试）
 - [x] ~~速览也得提醒「这一年的节假日表还没更新」~~ 补上和 `peak.py` 一致的警告，`--oneline` 末尾也会挂一句「⚠ 2028 年数据未更新」（3 项测试 + 第 17 刀）
 - [x] ~~变异测试跑完得自己查一遍有没有留脏文件~~ 收尾时对每个被改过的文件跑 `git diff --quiet`，不干净就报错退出 1（4 项测试）；刀从 13 扩到 16（today 的峰谷标签、台账行、对照图哈希记录）
 - [x] ~~变异测试的 pyc 缓存可能骗人~~ 一个同长度的改坏 + 同秒还原，让 Python 用了改坏版本的 pyc；现在子进程不写字节码、还原后清缓存，加 2 项测试盯着

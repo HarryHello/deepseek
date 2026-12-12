@@ -71,6 +71,18 @@ class TestCiConfig(unittest.TestCase):
     def test_ci_uses_a_supported_runner(self):
         self.assertRegex(self.ci, r"runs-on:\s*ubuntu-")
 
+    def test_ci_dry_run_clones_and_runs_both_commands(self):
+        """推之前想预演一遍：`make ci` 得在干净 clone 里跑 lint 和 test。"""
+        dry = subprocess.run(["make", "-n", "ci"], cwd=ROOT,
+                             capture_output=True, text=True, timeout=60)
+        self.assertEqual(dry.returncode, 0, dry.stderr)
+        self.assertIn("git clone", dry.stdout, "得从仓库 clone 一份干净的")
+        self.assertIn("lint", dry.stdout)
+        self.assertIn("test", dry.stdout)
+
+    def test_ci_target_is_documented(self):
+        self.assertIn("make ci ", (ROOT / "README.md").read_text(encoding="utf-8"))
+
     def test_make_test_actually_runs_unittest(self):
         dry = subprocess.run(["make", "-n", "test"], cwd=ROOT,
                              capture_output=True, text=True, timeout=60)
