@@ -16,8 +16,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # 3.12 是主力；3.9 是 macOS 自带的那份，人家本地验过，这里也要一直盯着
-        python-version: ["3.9", "3.12"]
+        # 3.12 是主力；3.10 是能在 ubuntu-26.04 上装到的最老一版
+        # （3.9 在 26.04 上没有构建，本地用 macOS 自带的那份另外验过）
+        python-version: ["3.10", "3.12"]
     steps:
       - uses: actions/checkout@v4
 

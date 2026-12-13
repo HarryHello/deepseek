@@ -58,9 +58,9 @@ class TestCiConfig(unittest.TestCase):
             self.assertGreaterEqual((major, minor), (3, 9), f"{version} 太老，zoneinfo 都没有")
 
     def test_ci_versions_match_what_we_verified(self):
-        """CI 跑的版本要和 README 里说的、人家实际验过的一致（3.9 和 3.12）。"""
+        """CI 跑的版本要和 README 里说的、人家实际验过的一致（3.10 和 3.12）。"""
         versions = set(self.ci_python_versions())
-        self.assertEqual(versions, {"3.9", "3.12"},
+        self.assertEqual(versions, {"3.10", "3.12"},
                          f"CI 现在跑 {sorted(versions)}，跟验过的不一样")
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         for version in versions:
