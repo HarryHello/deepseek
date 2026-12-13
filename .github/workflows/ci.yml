@@ -13,12 +13,17 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # 3.12 是主力；3.9 是 macOS 自带的那份，人家本地验过，这里也要一直盯着
+        python-version: ["3.9", "3.12"]
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python-version }}
 
       # Go 和 Rust 是给对拍用的。跑不起来不是失败，但那样就等于少了两份交叉验证，
       # 所以这里先大声确认它们真的在。

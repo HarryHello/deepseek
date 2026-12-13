@@ -42,23 +42,30 @@ class TestCiConfig(unittest.TestCase):
         missing = used - defined
         self.assertEqual(missing, set(), f"CI 用了 Makefile 里没有的目标：{sorted(missing)}")
 
-    def test_python_version_supports_zoneinfo(self):
-        m = re.search(r'python-version:\s*"(\d+)\.(\d+)"', self.ci)
-        self.assertIsNotNone(m, "CI 里得写死 python-version")
-        major, minor = int(m.group(1)), int(m.group(2))
-        self.assertGreaterEqual((major, minor), (3, 9), "zoneinfo 要 3.9 以上")
+    def ci_python_versions(self) -> list[str]:
+        """CI 矩阵里要跑的那几个 Python 版本。"""
+        m = re.search(r"python-version:\s*\[([^\]]*)\]", self.ci)
+        if not m:
+            single = re.search(r'python-version:\s*"(\d+\.\d+)"', self.ci)
+            return [single.group(1)] if single else []
+        return re.findall(r'"(\d+\.\d+)"', m.group(1))
 
-    def test_ci_python_version_matches_what_we_verified(self):
-        """CI 钉的版本要和 README 里说的、人家实际验过的一致。
+    def test_ci_runs_at_least_one_python(self):
+        versions = self.ci_python_versions()
+        self.assertTrue(versions, "CI 里看不出要跑哪个 Python")
+        for version in versions:
+            major, minor = (int(x) for x in version.split("."))
+            self.assertGreaterEqual((major, minor), (3, 9), f"{version} 太老，zoneinfo 都没有")
 
-        哪天有人把 CI 升到 3.13，README 里「在 3.12 下验过」这句话就变成假的了。
-        """
-        m = re.search(r'python-version:\s*"(\d+\.\d+)"', self.ci)
-        self.assertIsNotNone(m)
-        version = m.group(1)
+    def test_ci_versions_match_what_we_verified(self):
+        """CI 跑的版本要和 README 里说的、人家实际验过的一致（3.9 和 3.12）。"""
+        versions = set(self.ci_python_versions())
+        self.assertEqual(versions, {"3.9", "3.12"},
+                         f"CI 现在跑 {sorted(versions)}，跟验过的不一样")
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn(f"Python {version}", readme,
-                      f"CI 用 {version}，README 里却没提这个版本")
+        for version in versions:
+            self.assertIn(f"Python {version}", readme,
+                          f"CI 跑 {version}，README 里却没提这个版本")
 
     def test_ci_has_a_timeout(self):
         """卡住的 job 要自己死掉，别占着 6 小时把额度烧完。"""
