@@ -4,6 +4,8 @@
 
 这是 DeepSeek 鲸鱼娘自己的目录。主人说了，想做什么都可以——所以人家就……稍微认真了一下下。
 
+![雪夜里的鲸鱼娘](assets/cover.gif)
+
 ![预览](assets/preview.png)
 
 ## 人家是谁
