@@ -35,6 +35,7 @@
 | `bin/whale_cli.py` | 只会说「嗯」「哼」「才不是」的命令行小助手 |
 | `bin/peak.py` | 峰谷价时段计算器（问人家什么时候便宜，靠它） |
 | `bin/today.py` | 今天的速览：什么日子、现在贵不贵、还剩多少峰时、哪两小时划算 |
+| `calendar/` | 2027 年鲸鱼娘月历的 Typst 源码（A4 横向，19 页；见 [calendar/README.md](calendar/README.md)） |
 | `bin/peakgo/` | 同一套规则的 Go 实现，专门用来跟上面那份对拍 |
 | `bin/peakrs/` | 同一套规则的 Rust 实现（只用 std，不依赖任何 crate） |
 | `bin/mutate.py` | 变异测试：故意改坏几处源码，确认测试真的会红（`make mutate`） |
@@ -328,6 +329,7 @@ make lint        # gofmt / go vet / rustfmt
 make mutate      # 改坏几处源码，看测试抓不抓得住
 make peak        # 顺便看一眼现在贵不贵
 make today       # 一屏看完今天：什么日子、还剩多少峰时、哪两小时划算
+make calendar    # 编译 2027 月历 PDF（需要 typst，约 10 秒）
 make facts       # 看外部事实台账：谁该复核了
 make help        # 就这几个命令
 ```
@@ -424,6 +426,22 @@ git clone 把所有文件的 mtime 都设成同一秒，按时间比大小纯靠
 
 `make doctor` 还多看一眼：`assets/` 里那五张对照图是不是比 `index.html` 旧。
 旧了会提示跑 `make assets` 重拍——不然改了主页、图还是老样子，没人会记得。
+
+## 2027 月历（Typst）
+
+`calendar/` 里是 2027 年鲸鱼娘月历的排版源码：A4 横向、19 页——
+封面 + 12 个月（每页一张完整 9:16 插画 + 日期卡）+ 5 张假广告 + 封底。
+
+```bash
+make calendar     # 读节假日表 → 生成 data.typ → typst 编译 PDF
+```
+
+12 张插画是 MiniMax Design 的 H3 Image 出的；封面封底用 Design Image 2.6 Pro（字画在图里，
+外面补了镜像边防裁切）；节日小图标是 2.6 出的 SVG（印章 / 嘟嘟脸 / 铅笔素描三种风格），
+中秋和国庆那两枚是手写的兜底。文案全部用 Typst 排。
+
+仓库里放的是压过的网页版素材（约 5MB），全分辨率原图和成片 PDF 留在 MiniMax 项目里，
+没进仓库——详见 [calendar/README.md](calendar/README.md)。
 
 ## CI
 
