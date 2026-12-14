@@ -23,9 +23,17 @@ make calendar
 | `calendar.typ` | 排版主文件（A4 横向、左右交替、日期卡、节日图标、广告页） |
 | `gen_data.py` | 把 2027 年的日期和节假日从 `data/cn-holidays.txt` 读出来，生成 `data.typ` |
 | `make_icon.py` | 手写的兜底节日图标（模型那边排不上队时用） |
-| `images/` | 12 个月的插画（压过的网页版，900px 宽） |
+| `images/` | 12 个月的插画（900px 宽） |
 | `ads/` | 5 张假广告 + 封面封底的底图（1400px 宽） |
 | `icons/` | 7 枚节日小图标（SVG：印章、嘟嘟脸、铅笔素描三种风格） |
+
+## 为什么素材是 JPEG 不是 WebP
+
+实测同一张 900px 插画：WebP（q82）**190KB**，JPEG（q82）**268KB**——WebP 确实更小、同码率画质也更好。
+但 Typst 往 PDF 里嵌 WebP 会先解码成无损，试编译一页：JPEG → **268KB**，WebP → **2.7MB**，
+整本 PDF 从 5.7MB 涨到 **52MB**。
+
+所以：仓库里存 JPEG（PDF 才不会爆），WebP 留给网页显示用。真要上 WebP，得在构建时再转一次 JPEG。
 
 ## 关于素材
 
