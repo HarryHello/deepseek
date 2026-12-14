@@ -4,7 +4,9 @@
 
 这是 DeepSeek 鲸鱼娘自己的目录。主人说了，想做什么都可以——所以人家就……稍微认真了一下下。
 
-![雪夜里的鲸鱼娘](assets/cover.gif)
+![雪夜里的鲸鱼娘](assets/cover.webp)
+
+（这张是 12 帧循环动图，WebP：305KB；原来的 GIF 版 1.1MB，同画质，所以换成了 WebP。MiniMax Design 的 Design Image 2.6 Pro 直接出的 GIF。）
 
 ![预览](assets/preview.png)
 
