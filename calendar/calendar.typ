@@ -54,13 +54,10 @@
   let color = if name != none { red } else if wd >= 5 { gold } else { navy }
   let lunar-day = lunar.at(key-of(m, day), default: "")
   block(width: 100%, height: 100%)[
-    #align(center + horizon, stack(dir: ttb, spacing: 1.2mm,
-      // 第一行：节日小图标（若有）＋ 公历数字 ＋「班」（若是调休）
-      box(baseline: -30%, {
-        if name != none {
-          image(holiday-icons.at(name), width: 4.2mm)
-          h(1mm)
-        }
+    // 顶对齐而不是居中：带图标的格子比别的高，居中会把数字顶上去，全月就对不齐了
+    #align(center + top, pad(top: 1.4mm, stack(dir: ttb, spacing: 0.9mm,
+      // 第一行：公历数字 ＋「班」（若是调休）—— 每天位置固定，不因图标而歪
+      box({
         text(size: 12pt, weight: "semibold", fill: color)[#day]
         if is-makeup(m, day) {
           h(0.6mm)
@@ -69,7 +66,12 @@
       }),
       // 第二行：农历
       text(size: 5.2pt, fill: rgb(143, 168, 196))[#lunar-day],
-    ))
+      // 第三行：节日小图标（若有），放在农历下面的空白里
+      if name != none {
+        v(0.4mm)
+        image(holiday-icons.at(name), width: 4.8mm)
+      },
+    )))
   ]
 }
 
