@@ -36,6 +36,18 @@ def read_holidays(year: int = 2027) -> tuple[dict[str, str], list[str]]:
     return names, sorted(makeups)
 
 
+def read_lunar() -> dict[str, str]:
+    """农历日期表（由 lunar-2027.tsv 提供，lunardate 生成后固化在仓库里）。"""
+    path = Path(__file__).resolve().parent / "lunar-2027.tsv"
+    lunar: dict[str, str] = {}
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        if not raw.strip():
+            continue
+        day, label = raw.split("\t")
+        lunar[day] = label
+    return lunar
+
+
 def main() -> None:
     names, makeups = read_holidays()
     rows = []
@@ -56,6 +68,11 @@ def main() -> None:
     out.append("#let holiday-names = (")
     for day, name in sorted(names.items()):
         out.append(f'  "{day}": "{name}",')
+    out.append(")")
+    out.append("")
+    out.append("#let lunar = (")
+    for day, label in sorted(read_lunar().items()):
+        out.append(f'  "{day}": "{label}",')
     out.append(")")
     out.append("")
     out.append("#let makeups = (")

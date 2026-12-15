@@ -3,7 +3,7 @@
 // 另一侧放日期卡。图片由 MiniMax Design 生成；日期与节假日由 gen_data.py 从
 // data/cn-holidays.txt 读出并生成 data.typ。
 
-#import "data.typ": months, holiday-names, makeups
+#import "data.typ": months, holiday-names, makeups, lunar
 
 #let navy   = rgb("#0B2545")
 #let deep   = rgb("#123A63")
@@ -52,21 +52,35 @@
   let name = holiday-of(m, day)
   let wd = calc.rem(m.first + day - 1, 7)     // 0 = 周一
   let color = if name != none { red } else if wd >= 5 { gold } else { navy }
+  let lunar-day = lunar.at(key-of(m, day), default: "")
   block(width: 100%, height: 100%)[
-    #align(center)[
-      #text(size: 12.5pt, weight: "semibold", fill: color)[#day]
-      #if name != none [
-        #linebreak()
-        #text(size: 5.6pt, fill: red)[#name]
-        #linebreak()
-        #v(0.4mm)
-        #image(holiday-icons.at(name), width: 6mm)
-      ] else if is-makeup(m, day) [
-        #linebreak()
-        #text(size: 5.6pt, fill: soft)[班]
-      ]
-    ]
+    #align(center + horizon, stack(dir: ttb, spacing: 1.2mm,
+      // 第一行：节日小图标（若有）＋ 公历数字 ＋「班」（若是调休）
+      box(baseline: -30%, {
+        if name != none {
+          image(holiday-icons.at(name), width: 4.2mm)
+          h(1mm)
+        }
+        text(size: 12pt, weight: "semibold", fill: color)[#day]
+        if is-makeup(m, day) {
+          h(0.6mm)
+          text(size: 4.6pt, fill: soft)[班]
+        }
+      }),
+      // 第二行：农历
+      text(size: 5.2pt, fill: rgb(143, 168, 196))[#lunar-day],
+    ))
   ]
+}
+
+#let month-stats(m) = {
+  let h = holiday-names.pairs().filter(((k, v)) => k.starts-with(m.num)).len()
+  let mk = makeups.filter(k => k.starts-with(m.num)).len()
+  let parts = ()
+  if h > 0 { parts.push("假期 " + str(h) + " 天") }
+  if mk > 0 { parts.push("调休 " + str(mk) + " 天") }
+  if parts.len() == 0 { parts.push("普通月份") }
+  parts.join(" · ")
 }
 
 #let month-page(m, on-left) = {
