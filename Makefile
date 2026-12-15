@@ -13,7 +13,7 @@ test-py:         ## 只跑不需要外部工具链的那部分（go / rustc / �
 	python3 -m unittest tests.test_peak tests.test_whale tests.test_whale_cli \
 	  tests.test_facts tests.test_ci_config tests.test_code_hygiene \
 	  tests.test_readme_claims tests.test_home_outfits tests.test_mutate \
-	  tests.test_asset_check tests.test_today
+	  tests.test_asset_check tests.test_today tests.test_calendar
 
 mutate:          ## 变异测试：故意改坏几处源码，看测试抓不抓得住（约 10 秒）
 	python3 bin/mutate.py
