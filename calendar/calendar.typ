@@ -12,6 +12,7 @@
 #let blue   = rgb("#3F6FE8")
 #let soft   = rgb("#8FB4D6")
 #let red    = rgb("#C2436B")
+#let serif  = ("Songti SC", "Noto Serif CJK SC", "STSong")   // 广告文案用衬线体
 
 #let PW = 297mm
 #let PH = 210mm
@@ -154,6 +155,7 @@
 }
 
 #let ad-halfprice = {
+  set text(font: serif)
   place(top + left, image("ads/d.jpg", width: PW, height: PH, fit: "cover"))
   place(top + left, dx: 16mm, dy: 34mm, block(width: 108mm)[
     #text(size: 9pt, fill: rgb(255, 232, 190), tracking: 4pt)[峰 谷 牌 · 新 品]
@@ -174,23 +176,12 @@
     text(size: 7.5pt, fill: rgb(200, 220, 240))[鲸鱼娘杂货 · 只在谷时营业])
 }
 
-#let ad-orca = {
-  place(top + left, rect(width: PW, height: PH, fill: rgb("#123A63")))
-  place(top + center, dy: -2mm, image("ads/b3.jpg", width: PW, height: PH + 4mm, fit: "cover"))
-  place(top + left, dx: 14mm, dy: 12mm,
-    box(fill: rgb(10, 26, 46, 74%), radius: 2.5mm,
-      inset: (x: 7mm, y: 6mm))[
-      #text(size: 9pt, fill: rgb(255, 226, 170), tracking: 4pt)[虎 鲸 牌 · 家 电]
-      #v(2mm)
-      #text(size: 44pt, weight: "bold", fill: white)[蓝色大虎鲸]
-      #v(1.5mm)
-      #text(size: 14pt, fill: rgb(255, 236, 205))[消耗您家里多余的白饭]
-      #v(4mm)
-      #text(size: 8pt, fill: rgb(200, 222, 244))[一小时 30 碗 · 不挑食 · 附赠米饭碗]
-    ])
+#let ad-fatfish = {
+  place(top + left, image("ads/fatfish.jpg", width: PW, height: PH, fit: "stretch"))
 }
 
 #let ad-pillow = {
+  set text(font: serif)
   place(top + left, image("ads/e.jpg", width: PW, height: PH, fit: "cover"))
   place(top + right, dx: -18mm, dy: 16mm,
     box(width: 112mm, fill: rgb(253, 251, 246, 86%), radius: 2.5mm,
@@ -218,7 +209,7 @@
   } else if i + 1 == 4 {
     page(header: none, footer: none)[#ad-page("ads/a.jpg")]
   } else if i + 1 == 6 {
-    page(header: none, footer: none)[#ad-orca]
+    page(header: none, footer: none)[#ad-fatfish]
   } else if i + 1 == 8 {
     page(header: none, footer: none)[#ad-page("ads/c.jpg")]
   } else if i + 1 == 10 {

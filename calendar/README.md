@@ -38,8 +38,9 @@ make calendar
 
 ## 关于素材
 
-- **插画和广告**是 MiniMax Design 出的图：H3 Image（2k）出的无字插画，文案用 Typst 叠上去；
-  封面封底是 Design Image 2.6 Pro 出的，字直接画在图里（外面补了镜像边，避免裁切）。
+- **插画和广告**是 MiniMax Design 出的图：H3 Image（2k）出的无字插画，文案用 Typst 叠上去
+  （广告文案用宋体：`Songti SC` / `Noto Serif CJK SC`）；封面封底和「蓝色大肥鱼」那张是
+  Design Image 2.6 Pro 出的千禧年风海报，字直接画在图里（外面补了镜像边，避免裁切）。
 - 仓库里放的是**压缩版**（总共约 5MB），够复现版式；全分辨率的原图和 PDF 在 MiniMax Design
   项目的 `1/calendar-2027/` 里，没有进仓库——免得一个仓库被图片撑爆。
 - 想换成自己的图，把 `images/` 和 `ads/` 里的同名文件替换掉即可，`calendar.typ` 不用改。
