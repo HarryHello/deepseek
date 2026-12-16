@@ -57,7 +57,7 @@
 | `tests/test_facts.py` | 事实台账（22 项） |
 | `tests/test_code_hygiene.py` | 代码卫生 + `make help` 完整性 + 主页自包含 + 关掉脚本时的提示 + 单文件 CSS 卫生（20 项） |
 | `tests/test_mutate.py` | 变异测试脚本自己的测试：锚点、还原、判定、命令行、不许依赖外部工具链、mtime 也要还原、不许留坏 pyc、跑完要查残留改动（21 项） |
-| `tests/test_calendar.py` | 2027 月历：农历表完整性与对账、gen_data 输出、素材存在、typst 编译出 19 页（11 项，没装 typst 时编译那项跳过） |
+| `tests/test_calendar.py` | 2027 月历：农历 + 节气表完整性与对账、gen_data 输出、素材存在、typst 编译出 19 页（16 项，没装 typst 时编译那项跳过） |
 | `tests/peak_cases.py` | 对拍共用的时间点清单与比较逻辑 |
 | `tests/browser_cases.py` | 浏览器测试的公共小工具（找 Chrome、跑探针） |
 | `tests/test_a11y.py` | 无障碍检查（11 项） |
@@ -337,7 +337,7 @@ make facts       # 看外部事实台账：谁该复核了
 make help        # 就这几个命令
 ```
 
-目前 321 项，按文件分：
+目前 326 项，按文件分：
 
 | 测试文件 | 项数 | 管什么 |
 | --- | --- | --- |
@@ -355,7 +355,7 @@ make help        # 就这几个命令
 | `test_code_hygiene.py` | 20 | 代码卫生：未使用的 import、编译、测试覆盖、README 链接、写死的过期日期；`make help` 与 `.PHONY` 对得上；主页必须真是单文件（没有外链、只有一个 script / style） |
 | `test_readme_claims.py` | 13 | README 里的数字必须是真的：测试项数、表情数、衣服数、对拍点数、尺寸数；另外每条 `python3 bin/...` 的 `--flag` 都得真实存在 |
 | `test_mutate.py` | 21 |
-| `test_calendar.py` | 11 | 2027 月历：农历表 365 天齐全、跟春节端午中秋对账、gen_data 输出、素材存在、typst 真编译出 19 页 | 变异测试脚本本身：锚点有没有过期、改完能不能还原（连 mtime 一起）、判定会不会反、命令行通不通、刀不许依赖外部工具链 |
+| `test_calendar.py` | 16 | 2027 月历：农历表 365 天齐全、跟春节端午中秋对账、24 节气齐全且日期对、gen_data 输出、素材存在、typst 真编译出 19 页 | 变异测试脚本本身：锚点有没有过期、改完能不能还原（连 mtime 一起）、判定会不会反、命令行通不通、刀不许依赖外部工具链 |
 | `test_a11y.py` | 11 | 无障碍：可读名称、快捷键声明、live region、装饰层、焦点圈、Tab 顺序 |
 
 ### 代码卫生
@@ -447,7 +447,7 @@ make calendar     # 读节假日表 → 生成 data.typ → typst 编译 PDF
 仓库里放的是压过的网页版素材（约 5MB），全分辨率原图和成片 PDF 留在 MiniMax 项目里，
 没进仓库——详见 [calendar/README.md](calendar/README.md)。
 
-`tests/test_calendar.py` 盯着数据这一边：农历表是不是 365 天、春节/端午/中秋的农历对不对得上、
+`tests/test_calendar.py` 盯着数据这一边：农历表是不是 365 天、春节/端午/中秋的农历对不对得上、24 节气全不全、
 `gen_data.py` 写出的 `data.typ` 里 12 个月 29 天假 5 天调休齐不齐、`calendar.typ` 提到的图在不在；
 装了 typst 的机器还会真编译一遍，数一数是 19 页。
 

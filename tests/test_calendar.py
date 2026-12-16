@@ -34,8 +34,18 @@ def read_lunar() -> dict[str, str]:
     table: dict[str, str] = {}
     for raw in (CAL / "lunar-2027.tsv").read_text(encoding="utf-8").splitlines():
         if raw.strip():
-            day, label = raw.split("\t")
-            table[day] = label
+            parts = raw.split("\t")
+            table[parts[0]] = parts[1]
+    return table
+
+
+def read_terms() -> dict[str, str]:
+    table: dict[str, str] = {}
+    for raw in (CAL / "lunar-2027.tsv").read_text(encoding="utf-8").splitlines():
+        if raw.strip():
+            parts = raw.split("\t")
+            if len(parts) > 2 and parts[2]:
+                table[parts[0]] = parts[2]
     return table
 
 
@@ -84,6 +94,38 @@ class TestLunarTable(unittest.TestCase):
                 self.assertTrue(ok, f"{day} 的农历「{label}」不像农历")
 
 
+class TestSolarTerms(unittest.TestCase):
+    """二十四节气：2027 年正好 24 个，日期要对得上。"""
+
+    def test_24_terms(self):
+        terms = read_terms()
+        self.assertEqual(len(terms), 24)
+
+    def test_known_dates(self):
+        terms = read_terms()
+        self.assertEqual(terms["02-04"], "立春")
+        self.assertEqual(terms["04-05"], "清明")
+        self.assertEqual(terms["06-21"], "夏至")
+        self.assertEqual(terms["12-22"], "冬至")
+
+    def test_names_are_the_24_known_terms(self):
+        known = {"立春", "雨水", "惊蛰", "春分", "清明", "谷雨", "立夏", "小满", "芒种", "夏至",
+                 "小暑", "大暑", "立秋", "处暑", "白露", "秋分", "寒露", "霜降", "立冬", "小雪",
+                 "大雪", "冬至", "小寒", "大寒"}
+        self.assertEqual(set(read_terms().values()), known)
+
+    def test_terms_are_about_15_days_apart(self):
+        days = sorted(read_terms())
+        nums = [int(d[:2]) * 100 + int(d[3:]) for d in days]
+        gaps = []
+        for a, b in zip(nums, nums[1:]):
+            da = datetime.date(2027, a // 100, a % 100)
+            db = datetime.date(2027, b // 100, b % 100)
+            gaps.append((db - da).days)
+        for g in gaps:
+            self.assertTrue(13 <= g <= 17, gaps)
+
+
 class TestGenData(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -105,6 +147,10 @@ class TestGenData(unittest.TestCase):
     def test_lunar_entries(self):
         lunar = self.typ.split("#let lunar = (")[1].split(")")[0]
         self.assertEqual(len(re.findall(r'"\d\d-\d\d":', lunar)), 365)
+
+    def test_term_entries(self):
+        terms = self.typ.split("#let terms = (")[1].split(")")[0]
+        self.assertEqual(len(re.findall(r'"\d\d-\d\d":', terms)), 24)
 
     def test_month_first_weekdays_are_plausible(self):
         for num, first in re.findall(r'\(num: "(\d\d)".*?first: (\d)', self.typ):

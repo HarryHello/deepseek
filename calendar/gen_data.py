@@ -36,16 +36,22 @@ def read_holidays(year: int = 2027) -> tuple[dict[str, str], list[str]]:
     return names, sorted(makeups)
 
 
-def read_lunar() -> dict[str, str]:
-    """农历日期表（由 lunar-2027.tsv 提供，lunardate 生成后固化在仓库里）。"""
+def read_lunar() -> tuple[dict[str, str], dict[str, str]]:
+    """农历和节气表（lunar-2027.tsv，由 gen_lunar.py 生成后固化在仓库里）。
+
+    每行三列：MM-DD <TAB> 农历 <TAB> 节气（没有就空着）。
+    """
     path = Path(__file__).resolve().parent / "lunar-2027.tsv"
     lunar: dict[str, str] = {}
+    terms: dict[str, str] = {}
     for raw in path.read_text(encoding="utf-8").splitlines():
         if not raw.strip():
             continue
-        day, label = raw.split("\t")
-        lunar[day] = label
-    return lunar
+        parts = raw.split("\t")
+        lunar[parts[0]] = parts[1]
+        if len(parts) > 2 and parts[2]:
+            terms[parts[0]] = parts[2]
+    return lunar, terms
 
 
 def main() -> None:
@@ -70,9 +76,15 @@ def main() -> None:
         out.append(f'  "{day}": "{name}",')
     out.append(")")
     out.append("")
+    lunar, terms = read_lunar()
     out.append("#let lunar = (")
-    for day, label in sorted(read_lunar().items()):
+    for day, label in sorted(lunar.items()):
         out.append(f'  "{day}": "{label}",')
+    out.append(")")
+    out.append("")
+    out.append("#let terms = (")
+    for day, name in sorted(terms.items()):
+        out.append(f'  "{day}": "{name}",')
     out.append(")")
     out.append("")
     out.append("#let makeups = (")

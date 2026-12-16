@@ -3,7 +3,7 @@
 // 另一侧放日期卡。图片由 MiniMax Design 生成；日期与节假日由 gen_data.py 从
 // data/cn-holidays.txt 读出并生成 data.typ。
 
-#import "data.typ": months, holiday-names, makeups, lunar
+#import "data.typ": months, holiday-names, makeups, lunar, terms
 
 #let navy   = rgb("#0B2545")
 #let deep   = rgb("#123A63")
@@ -54,6 +54,7 @@
   let wd = calc.rem(m.first + day - 1, 7)     // 0 = 周一
   let color = if name != none { red } else if wd >= 5 { gold } else { navy }
   let lunar-day = lunar.at(key-of(m, day), default: "")
+  let term = terms.at(key-of(m, day), default: none)
   block(width: 100%, height: 100%)[
     // 顶对齐而不是居中：带图标的格子比别的高，居中会把数字顶上去，全月就对不齐了
     #align(center + top, pad(top: 1.4mm, stack(dir: ttb, spacing: 0.9mm,
@@ -65,8 +66,12 @@
           text(size: 4.6pt, fill: soft)[班]
         }
       }),
-      // 第二行：农历
-      text(size: 5.2pt, fill: rgb(143, 168, 196))[#lunar-day],
+      // 第二行：节气（有的话，绿色），否则农历
+      if term != none {
+        text(size: 5.2pt, fill: rgb(62, 124, 89), weight: "medium")[#term]
+      } else {
+        text(size: 5.2pt, fill: rgb(143, 168, 196))[#lunar-day]
+      },
       // 第三行：节日小图标（若有），放在农历下面的空白里
       if name != none {
         v(0.4mm)
