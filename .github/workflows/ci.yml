@@ -26,11 +26,22 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
 
+      # 月历的编译测试（tests/test_calendar.py）要 typst；装上它，那项在 CI 里也真跑
+      - name: 装 typst（月历的编译测试要用）
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          curl -fsSL "https://github.com/typst/typst/releases/latest/download/typst-x86_64-unknown-linux-musl.tar.xz" \
+            | tar -xJ -C /tmp
+          install -m 755 /tmp/typst-x86_64-unknown-linux-musl/typst "$HOME/.local/bin/typst"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          typst --version
+
       # Go 和 Rust 是给对拍用的。跑不起来不是失败，但那样就等于少了两份交叉验证，
       # 所以这里先大声确认它们真的在。
       - name: 工具链自检（对拍要用）
         run: |
           python3 --version
+          typst --version
           go version
           rustc --version
           rustfmt --version

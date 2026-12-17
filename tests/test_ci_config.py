@@ -67,6 +67,11 @@ class TestCiConfig(unittest.TestCase):
             self.assertIn(f"Python {version}", readme,
                           f"CI 跑 {version}，README 里却没提这个版本")
 
+    def test_ci_installs_typst_for_the_calendar_tests(self):
+        """月历的编译测试要 typst；CI 不装的话那一项会静默跳过。"""
+        self.assertIn("typst", self.ci)
+        self.assertIn("typst-x86_64-unknown-linux-musl", self.ci)
+
     def test_ci_has_a_timeout(self):
         """卡住的 job 要自己死掉，别占着 6 小时把额度烧完。"""
         self.assertRegex(self.ci, r"timeout-minutes:\s*\d+")

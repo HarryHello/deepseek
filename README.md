@@ -51,7 +51,7 @@
 | `tests/test_home_peak.py` | 主页峰谷小挂件 + 响应式 + 交互 + 视线 + 动态效果 + 节日名（44 项）：清单一致性、同步工具、年份覆盖、JS / Python 对拍、六种视口、换装显隐与季节默认、谷时理由、存档容错、按钮与快捷键、眼珠偏移、30 秒自动刷新、减少动态效果 |
 | `tests/test_home_outfits.py` | 换装一致性：JS 清单 / SVG 分组 / CSS 显隐 / overlay 默认隐藏 / README 顺序（9 项） |
 | `tests/test_readme_claims.py` | README 里每个数字的验证 + 命令能不能照着敲（13 项） |
-| `tests/test_ci_config.py` | CI 与 Makefile 的一致性（14 项） |
+| `tests/test_ci_config.py` | CI 与 Makefile 的一致性，含「CI 要装 typst」（15 项） |
 | `tests/test_asset_check.py` | 对照图过期检查：哈希记录、内容变了才算过期、缺图不算、没记录时退回 mtime（16 项） |
 | `tests/test_today.py` | 今天速览：什么日子、还剩多少峰时、划算窗口、台账行、状态栏一行版、年份没覆盖时提醒（21 项） |
 | `tests/test_facts.py` | 事实台账（22 项） |
@@ -337,7 +337,7 @@ make facts       # 看外部事实台账：谁该复核了
 make help        # 就这几个命令
 ```
 
-目前 326 项，按文件分：
+目前 327 项，按文件分：
 
 | 测试文件 | 项数 | 管什么 |
 | --- | --- | --- |
@@ -349,7 +349,7 @@ make help        # 就这几个命令
 | `test_home_peak.py` | 44 | 主页挂件 + 响应式 + 交互 + 视线 + 动态效果 + 节日名：清单一致性、同步工具、年份覆盖、JS / Python 对拍、六种视口不许裁切、换装显隐与季节默认、谷时理由、存档容错、按钮与快捷键真的连上了、眼珠偏移的上下左右与上限、跨 12:00 自动变成谷时、减少动态效果只停环境动画 |
 | `test_home_outfits.py` | 9 | 换装一致性：JS 清单 / SVG 分组 / CSS 显隐 / overlay 默认隐藏 / README 顺序 |
 | `test_facts.py` | 22 | 事实台账：格式、过期状态机、**以及台账与代码是否一致** |
-| `test_ci_config.py` | 14 | CI 里 `make` 的目标在 Makefile 里真实存在 |
+| `test_ci_config.py` | 15 | CI 里 `make` 的目标在 Makefile 里真实存在；CI 得装 typst（月历编译测试要用） |
 | `test_asset_check.py` | 16 |
 | `test_today.py` | 21 | 今天速览：工作日/节假日/调休/周末四种日子、五个时间点的剩余峰时、卡片内容、台账行 | 对照图过期检查：主页更新才报、缺图不报、同一秒不报、提示里点得出文件名 |
 | `test_code_hygiene.py` | 20 | 代码卫生：未使用的 import、编译、测试覆盖、README 链接、写死的过期日期；`make help` 与 `.PHONY` 对得上；主页必须真是单文件（没有外链、只有一个 script / style） |
@@ -456,9 +456,10 @@ make calendar     # 读节假日表 → 生成 data.typ → typst 编译 PDF
 `.github/workflows/ci.yml`，跑的就是本地那两条命令：
 
 ```
-两个 Python 版本（3.9 / 3.12）各跑一遍：
-  make lint → make test
-（工具链自检那步会顺带打印 python / go / rustc / rustfmt 的版本）
+两个 Python 版本（3.10 / 3.12）各跑一遍：
+  先装 typst（月历的编译测试要用）
+  → make lint → make test
+（工具链自检那步会顺带打印 python / typst / go / rustc / rustfmt 的版本）
 ```
 
 Go 和 Rust 是给对拍用的：**跑不起来不算失败，但那就等于少了两份交叉验证**，
@@ -470,6 +471,8 @@ Go 和 Rust 是给对拍用的：**跑不起来不算失败，但那就等于少
   41 秒，`工具链自检 → make lint → make test` 一路过，**全部测试都跑了、一项没跳过**
   （ubuntu 跑手上自带 Chrome，浏览器那两组是真的跑了）。环境：
   Python 3.12.16 / go1.26.11 / rustc 1.100.1。
+- **CI 也会装 typst**（从官方 release 下 x86_64-unknown-linux-musl，不依赖第三方 action）：
+  这样 `tests/test_calendar.py` 里「真编译 19 页」那项在 CI 上也会跑，而不是静默跳过。
 - **CI 现在跑两版 Python：Python 3.12（主力）和 Python 3.10。** 2026-12-13 加的矩阵，
   本来想连 3.9 一起盯，结果 ubuntu-26.04 跑手上**没有 3.9 的构建**（3.10 是最老能装的），
   所以 3.9 只在本地验过、CI 退一档盯 3.10。
@@ -730,6 +733,7 @@ python3 bin/peak.py --model flash   # 元 / 百万 tokens，连「现在」那�
 - [x] ~~让终端鲸鱼能说主人想让它说的话~~ 加了 `--say`：不给还是随机换台词，给了就一直说这一句；中文按两格算宽度、超宽自动折行，多行保持同样缩进（8 项测试，连「说 40 帧就被换掉」这种改坏也会红）
 - [x] ~~「减少动态效果」得管住整页，不只是眼珠~~ 以前只有视线听它的，光束气泡尾鳍照旧在动；现在 CSS 也停掉环境动画，但自己点按钮的反馈留着（3 项测试，连「一刀切停掉反馈」这种改坏也会红）
 - [x] ~~README 里的命令也得照着敲一遍~~ 3 项测试：每条的 `--flag` 跟工具的 `--help` 对、脚本文件真的在、`--month 2027-02` 真跑一遍；改参数名、写错脚本名都会被抓住（make 目标那条 `test_ci_config` 早就在管）
+- [x] ~~让 CI 也真编译一次月历~~ workflow 加了一步装 typst（官方 release，musl 静态包），自检里打印版本；`test_calendar` 的「19 页」那项在 CI 上不再跳过；加 1 项测试看住 workflow 里真的写了 typst
 - [x] ~~月历有源码没测试~~ 新增 `tests/test_calendar.py` 11 项：农历表 365 天完整性与春节/端午/中秋对账、gen_data 输出、素材存在、typst 真编译数出 19 页
 - [x] ~~「单文件、零依赖」也得有人守~~ 加 3 项测试：主页里不许出现 `http://`、`<link>`、`<script src>`、`@import`、`<img>`、`src=`，且全文只有一段 `<script>`、一段 `<style>`；塞一个外链字体会立刻红。顺手把变异测试从 8 刀扩到 11 刀（后来又添了几刀，现在 17 刀）
 - [x] ~~挂件那 30 秒自动刷新，得看着它真的刷~~ 把 `Date.now` 挪到 11:59:40、虚拟时间走 35 秒：跨 12:00 必须自己从「峰时」翻成「谷时」；再加一项盯「状态没变但倒计时在走」（2 项，三种改坏全抓住）
