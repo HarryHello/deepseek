@@ -8,7 +8,7 @@
 
 （这张是 12 帧循环动图，WebP：305KB；原来的 GIF 版 1.1MB，同画质，所以换成了 WebP。MiniMax Design 的 Design Image 2.6 Pro 直接出的 GIF。）
 
-![预览](assets/preview.png)
+![预览](assets/preview.webp)
 
 ## 人家是谁
 
@@ -28,8 +28,8 @@
 | `bin/whale.py` | 终端里的 ASCII 鲸鱼动画，带尾鳍摆动和气泡 |
 | `bin/facts.py` | 外部事实台账：这个仓库靠哪些会变的事实活着 |
 | `bin/sync_holidays.py` | 把节假日表同步进 index.html 的内嵌清单 |
-| `bin/outfits_sheet.py` | 重新生成 `assets/outfits.png`（无头 Chrome 截图 + Pillow 拼图） |
-| `bin/shot.py` | 给主页拍快照：`make preview` 重拍 `assets/preview.png`，也能指定衣服/表情 |
+| `bin/outfits_sheet.py` | 重新生成 `assets/outfits.webp`（无头 Chrome 截图 + Pillow 拼图） |
+| `bin/shot.py` | 给主页拍快照：`make preview` 重拍 `assets/preview.webp`，也能指定衣服/表情 |
 | `bin/responsive_sheet.py` | 重拍手机竖屏 / 横屏对照图：`make responsive` |
 | `bin/moods_sheet.py` | 重拍六种表情对照图：`make moods` |
 | `bin/gaze_sheet.py` | 重拍视线跟随对照图：`make gaze` |
@@ -52,7 +52,7 @@
 | `tests/test_home_outfits.py` | 换装一致性：JS 清单 / SVG 分组 / CSS 显隐 / overlay 默认隐藏 / README 顺序（9 项） |
 | `tests/test_readme_claims.py` | README 里每个数字的验证 + 命令能不能照着敲（13 项） |
 | `tests/test_ci_config.py` | CI 与 Makefile 的一致性，含「CI 要装 typst」（15 项） |
-| `tests/test_asset_check.py` | 对照图过期检查：哈希记录、内容变了才算过期、缺图不算、没记录时退回 mtime（16 项） |
+| `tests/test_asset_check.py` | 对照图过期检查：哈希记录、内容变了才算过期、缺图不算、没记录时退回 mtime；对照图是 WebP（17 项） |
 | `tests/test_today.py` | 今天速览：什么日子、还剩多少峰时、划算窗口、台账行、状态栏一行版、年份没覆盖时提醒（21 项） |
 | `tests/test_facts.py` | 事实台账（22 项） |
 | `tests/test_code_hygiene.py` | 代码卫生 + `make help` 完整性 + 主页自包含 + 关掉脚本时的提示 + 单文件 CSS 卫生（20 项） |
@@ -64,14 +64,15 @@
 | `Makefile` | `make test` / `make lint` / `make peak`，本地和 CI 跑同一条命令 |
 | `.github/workflows/ci.yml` | GitHub Actions：工具链自检 → `make lint` → `make test` |
 | `assets/character.jpg` | 主人给的设定图（三视图） |
-| `assets/preview.png` | 主页的预览图 |
-| `assets/moods.png` | 六种表情的对照图 |
-| `assets/gaze.png` | 眼珠跟着指针转的对照图 |
-| `assets/outfits.png` | 七套衣服的对照图 |
+| `assets/preview.webp` | 主页的预览图 |
+| `assets/moods.webp` | 六种表情的对照图 |
+| `assets/gaze.webp` | 眼珠跟着指针转的对照图 |
+| `assets/outfits.webp` | 七套衣服的对照图 |
 | `assets/outfit-winter-a.jpg` | 主人发来的冬装参考图（毛边冬大衣，三视图；已画进主页当第六套） |
 | `assets/outfit-winter-b.jpg` | 主人发来的冬装参考图（鲸鱼帽斗篷，三视图；已画进主页当第七套） |
-| `assets/responsive.png` | 手机竖屏 / 横屏的排版对照 |
+| `assets/responsive.webp` | 手机竖屏 / 横屏的排版对照 |
 | `AGENTS.md` | 人家的行为准则（主人写的，人家只好照做） |
+| `assets/generated.json` | 主页的 sha256 和五张对照图的清单（WebP），`make doctor` 拿它判断图有没有过期 |
 
 ## 怎么玩
 
@@ -118,7 +119,7 @@ open index.html
 想加新表情只要再补一组五官就行——顺便记得把 z 或者眼泪这类装饰放在头发轮廓**外面**，
 不然会被自己的前发盖掉（困脸的第一版就是这么翻车的）。
 
-![表情](assets/moods.png)
+![表情](assets/moods.webp)
 
 这张对照图是 `make moods` 拍的（2026-11-09 重拍：六种表情都在，标签换成了中文）。
 
@@ -128,7 +129,7 @@ CSS 属性选择器各管各的，所以可以一边生气一边穿睡衣。
 七套衣服里，雨衣最麻烦：雨滴得放在头发和雨衣都挡不住的背景位置，
 不然甩下雨的时候会被自己的头发吃掉。它还有一段专属的落雨动画。
 
-![换装](assets/outfits.png)
+![换装](assets/outfits.webp)
 
 加了新衣服就 `make outfits` 重画这张对照图——脚本会自己读 `index.html` 里的清单，不用手搓。
 
@@ -140,7 +141,7 @@ CSS 属性选择器各管各的，所以可以一边生气一边穿睡衣。
 现在 CSS 里也是同一个态度——环境动画全停，但**自己点按钮那一下的反馈留着**（那是主人自己触发的，
 不是画面在自顾自地动）。3 项测试盯着：默认光束真的在晃、开了开关光束/气泡停住、开了开关点「喂米饭」还会蹦。
 
-![视线](assets/gaze.png)
+![视线](assets/gaze.webp)
 
 这张对照图是 `make gaze` 拍的（2026-11-10 重拍：三个机位对上了，标签也换成了中文）。
 
@@ -323,10 +324,10 @@ make test        # 全部；Go / Rust / 浏览器不在的话那几项自动跳�
 make test-py     # 只跑不需要外部工具链的那部分，1 秒出结果
 make doctor      # 一键体检：峰谷 + 台账 + 节假日同步 + 快速测试 + 对照图过期提示（本地、不联网）
 make ci          # 在干净 clone 里跑一遍 CI 的两条命令（只跑已提交的内容）
-make preview     # 重拍主页预览图 assets/preview.png（需要无头 Chrome）
-make responsive  # 重拍手机竖屏 / 横屏对照图 assets/responsive.png（需要无头 Chrome）
-make moods       # 重拍六种表情对照图 assets/moods.png（需要无头 Chrome + Pillow）
-make gaze        # 重拍视线跟随对照图 assets/gaze.png（需要无头 Chrome + Pillow）
+make preview     # 重拍主页预览图 assets/preview.webp（需要无头 Chrome）
+make responsive  # 重拍手机竖屏 / 横屏对照图 assets/responsive.webp（需要无头 Chrome）
+make moods       # 重拍六种表情对照图 assets/moods.webp（需要无头 Chrome + Pillow）
+make gaze        # 重拍视线跟随对照图 assets/gaze.webp（需要无头 Chrome + Pillow）
 make assets      # 一键重拍上面所有对照图（换装/表情/视线/预览/排版）
 make lint        # gofmt / go vet / rustfmt
 make mutate      # 改坏几处源码，看测试抓不抓得住
@@ -337,7 +338,7 @@ make facts       # 看外部事实台账：谁该复核了
 make help        # 就这几个命令
 ```
 
-目前 327 项，按文件分：
+目前 328 项，按文件分：
 
 | 测试文件 | 项数 | 管什么 |
 | --- | --- | --- |
@@ -350,7 +351,7 @@ make help        # 就这几个命令
 | `test_home_outfits.py` | 9 | 换装一致性：JS 清单 / SVG 分组 / CSS 显隐 / overlay 默认隐藏 / README 顺序 |
 | `test_facts.py` | 22 | 事实台账：格式、过期状态机、**以及台账与代码是否一致** |
 | `test_ci_config.py` | 15 | CI 里 `make` 的目标在 Makefile 里真实存在；CI 得装 typst（月历编译测试要用） |
-| `test_asset_check.py` | 16 |
+| `test_asset_check.py` | 17 |
 | `test_today.py` | 21 | 今天速览：工作日/节假日/调休/周末四种日子、五个时间点的剩余峰时、卡片内容、台账行 | 对照图过期检查：主页更新才报、缺图不报、同一秒不报、提示里点得出文件名 |
 | `test_code_hygiene.py` | 20 | 代码卫生：未使用的 import、编译、测试覆盖、README 链接、写死的过期日期；`make help` 与 `.PHONY` 对得上；主页必须真是单文件（没有外链、只有一个 script / style） |
 | `test_readme_claims.py` | 13 | README 里的数字必须是真的：测试项数、表情数、衣服数、对拍点数、尺寸数；另外每条 `python3 bin/...` 的 `--flag` 都得真实存在 |
@@ -644,7 +645,7 @@ rust   : 2026-10-08T12:00:00Z|off-peak|2026-10-10T09:00:00+08:00|peak   ← 跳�
 顺手还夹住了装饰层：光柱故意做成 120% 宽、气泡最远能到 100vw+20px，
 不装进 `.scene{overflow:hidden}` 就会把 `scrollWidth` 撑大，手机上多一条横向滚动。
 
-![手机与横屏](assets/responsive.png)
+![手机与横屏](assets/responsive.webp)
 
 这张对照图是 `make responsive` 拍出来的（2026-11-08 重拍：现在图里是冬装和「周末」的理由）。
 
@@ -733,6 +734,7 @@ python3 bin/peak.py --model flash   # 元 / 百万 tokens，连「现在」那�
 - [x] ~~让终端鲸鱼能说主人想让它说的话~~ 加了 `--say`：不给还是随机换台词，给了就一直说这一句；中文按两格算宽度、超宽自动折行，多行保持同样缩进（8 项测试，连「说 40 帧就被换掉」这种改坏也会红）
 - [x] ~~「减少动态效果」得管住整页，不只是眼珠~~ 以前只有视线听它的，光束气泡尾鳍照旧在动；现在 CSS 也停掉环境动画，但自己点按钮的反馈留着（3 项测试，连「一刀切停掉反馈」这种改坏也会红）
 - [x] ~~README 里的命令也得照着敲一遍~~ 3 项测试：每条的 `--flag` 跟工具的 `--help` 对、脚本文件真的在、`--month 2027-02` 真跑一遍；改参数名、写错脚本名都会被抓住（make 目标那条 `test_ci_config` 早就在管）
+- [x] ~~文档对照图还是 PNG~~ 五张对照图换成 WebP（q86）：**1.3MB → 220KB**；`asset_check` 的清单、`generated.json`、五个重拍脚本（`shot.py`、`outfits_sheet.py`、`moods_sheet.py`、`gaze_sheet.py`、`responsive_sheet.py`）默认都改存 `.webp`（Chrome 只会截 PNG，多一步 Pillow 转换；`--out x.png` 仍可用），加 1 项测试看住清单里全是 WebP
 - [x] ~~让 CI 也真编译一次月历~~ workflow 加了一步装 typst（官方 release，musl 静态包），自检里打印版本；`test_calendar` 的「19 页」那项在 CI 上不再跳过；加 1 项测试看住 workflow 里真的写了 typst
 - [x] ~~月历有源码没测试~~ 新增 `tests/test_calendar.py` 11 项：农历表 365 天完整性与春节/端午/中秋对账、gen_data 输出、素材存在、typst 真编译数出 19 页
 - [x] ~~「单文件、零依赖」也得有人守~~ 加 3 项测试：主页里不许出现 `http://`、`<link>`、`<script src>`、`@import`、`<img>`、`src=`，且全文只有一段 `<script>`、一段 `<style>`；塞一个外链字体会立刻红。顺手把变异测试从 8 刀扩到 11 刀（后来又添了几刀，现在 17 刀）
@@ -744,12 +746,12 @@ python3 bin/peak.py --model flash   # 元 / 百万 tokens，连「现在」那�
 - [x] ~~把「改坏 → 测试必须红」这件事自动化~~ 做了 `make mutate`：固定的坏版本逐刀改坏、跑测试、还原；第一版就抓到「尾鳍少拼一行」的真空档，补了测试；后来扩到 17 刀，全中
 - [x] ~~让 CI 同时盯住旧版本 Python~~ 矩阵 3.10 + 3.12（3.9 在 ubuntu-26.04 上没构建，本地验过），两版各 310 项全绿；`test_ci_config` 改成认矩阵
 - [x] ~~push 之后看第一遍 CI 的结果~~ 2026-12-13 推了（64 个提交），第一次 run 41 秒全绿：310 项一项没跳过，Python 3.12.16 / go 1.26.11 / rustc 1.100.1
-- [x] ~~把主人发来的两套冬装画进主页~~ 第六套「毛边冬大衣」、第七套「鲸鱼帽冬装」做好了，见上面（`assets/outfits.png` 一起换成了七套）
+- [x] ~~把主人发来的两套冬装画进主页~~ 第六套「毛边冬大衣」、第七套「鲸鱼帽冬装」做好了，见上面（`assets/outfits.webp` 一起换成了七套）
 - [x] ~~给最早的 `bin/whale.py` 补测试~~ 补了 27 项——它是家里唯一一个裸奔的工具，现在不是了
 - [x] ~~定期回去核对定价页~~ 2026-10-20 核了一遍，顺手做成了台账（`make facts`）
 - [x] ~~**2026-11-01 之前**重看一遍 Search / Fetch 的计费规则~~ 10-28 晚核过：条款没变（5 元 / 1000 次，11-01 00:00 生效）
 - [x] ~~11-01 之后第一次联网时，看一眼账单里 Search / Fetch 是不是真的开始扣钱了~~ 11-01 核了政策页：确已从 00:00 起按次计费；平台账单没有接口可查，改成台账 30 天复核一次
-- [x] ~~给 `assets/outfits.png` 写个一键重新生成脚本（无头 Chrome + Pillow），以后加衣服不用手搓~~ 写好了：`bin/outfits_sheet.py`，`make outfits` 一键重画
+- [x] ~~给 `assets/outfits.webp` 写个一键重新生成脚本（无头 Chrome + Pillow），以后加衣服不用手搓~~ 写好了：`bin/outfits_sheet.py`，`make outfits` 一键重画
 
 ---
 

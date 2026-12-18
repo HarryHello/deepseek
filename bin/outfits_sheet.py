@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""重新生成 assets/outfits.png：主页七套衣服的对照图。
+"""重新生成 assets/outfits.webp：主页七套衣服的对照图。
 
 换装每加一套，对照图也得跟着重画。以前是手搓的临时脚本，2026-10-30 收进仓库：
 读 index.html 里**真实的**换装分组和名字表，用无头 Chrome 逐套截图，再用 Pillow 拼成一张。
 以后加了新衣服，跑一次 `make outfits` 就行，不用记那堆参数。
 
 用法（在仓库根目录）:
-    python3 bin/outfits_sheet.py                  # 重新生成 assets/outfits.png
+    python3 bin/outfits_sheet.py                  # 重新生成 assets/outfits.webp
     python3 bin/outfits_sheet.py --out /tmp/a.png  # 换个输出位置
     python3 bin/outfits_sheet.py --list            # 只打印会画哪几套（不开浏览器）
 
@@ -26,7 +26,7 @@ import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 HTML = ROOT / "index.html"
-DEFAULT_OUT = ROOT / "assets" / "outfits.png"
+DEFAULT_OUT = ROOT / "assets" / "outfits.webp"
 
 CHROME_CANDIDATES = (
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
@@ -148,14 +148,23 @@ def compose(shots: list[tuple[pathlib.Path, str, dict]], out: pathlib.Path) -> t
                   font=font, fill=(214, 224, 245))
 
     out.parent.mkdir(parents=True, exist_ok=True)
-    sheet.save(out)
+    save_image(sheet, out)
     return sheet.size
 
 
+def save_image(im, out):
+    """按后缀存图：.webp 用有损压缩（够清楚、体积小得多），别的格式照旧。"""
+    out = pathlib.Path(out)
+    if out.suffix.lower() == ".webp":
+        im.save(out, "WEBP", quality=86, method=6)
+    else:
+        im.save(out)
+
+
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="重新生成主页换装对照图 assets/outfits.png")
+    parser = argparse.ArgumentParser(description="重新生成主页换装对照图 assets/outfits.webp")
     parser.add_argument("--out", type=pathlib.Path, default=DEFAULT_OUT,
-                        help="输出路径（默认 assets/outfits.png）")
+                        help="输出路径（默认 assets/outfits.webp）")
     parser.add_argument("--list", action="store_true", help="只打印会画哪几套，不开浏览器")
     args = parser.parse_args(argv)
 

@@ -117,7 +117,7 @@ class TestOutfitsSheetScript(unittest.TestCase):
         got = subprocess.run([sys.executable, str(self.SCRIPT), "--help"],
                              capture_output=True, text=True, timeout=60)
         self.assertEqual(got.returncode, 0, f"--help 失败：{got.stderr[-300:]}")
-        self.assertIn("outfits.png", got.stdout)
+        self.assertIn("outfits.webp", got.stdout)
         self.assertIn("index.html", self.SCRIPT.read_text(encoding="utf-8"))
 
 

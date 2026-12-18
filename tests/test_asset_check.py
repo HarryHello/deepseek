@@ -120,6 +120,13 @@ class TestGeneratedStamp(Fixture):
         (self.root / asset_check.STAMP).write_text("这不是 json", encoding="utf-8")
         self.assertEqual(asset_check.stale_images(self.root), list(asset_check.IMAGES))
 
+    def test_repository_images_are_webp(self):
+        """对照图现在是 WebP（q86）：1.3MB → 220KB；别哪天又换回 PNG 了。"""
+        for rel in asset_check.IMAGES:
+            with self.subTest(image=rel):
+                self.assertTrue(rel.endswith(".webp"), rel)
+                self.assertTrue((ROOT / rel).is_file(), rel)
+
     def test_repository_stamp_is_current(self):
         """仓库里提交的那份记录必须跟现在的主页对得上，否则体检会喊重拍。"""
         self.assertEqual(asset_check.stale_images(ROOT), [],

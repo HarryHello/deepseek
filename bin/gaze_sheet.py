@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""重拍「视线跟随」对照图 assets/gaze.png。
+"""重拍「视线跟随」对照图 assets/gaze.webp。
 
 三个机位：指针在左 / 正中 / 右。做法是把角色 SVG 挪到固定位置、放大 10 倍，
 让眼睛那块正好铺满取景框；再 dispatch 一个 pointermove 事件，等缓动把瞳孔转到位，
 最后按固定矩形裁图——不用量包围盒，也不依赖页面布局。
 
 用法（在仓库根目录）:
-    python3 bin/gaze_sheet.py                    # 重拍 assets/gaze.png
+    python3 bin/gaze_sheet.py                    # 重拍 assets/gaze.webp
     python3 bin/gaze_sheet.py --out /tmp/视线.png  # 换个输出位置
 
 依赖：无头 Chrome / Chromium + Pillow。
@@ -23,7 +23,7 @@ import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 HTML = ROOT / "index.html"
-DEFAULT_OUT = ROOT / "assets" / "gaze.png"
+DEFAULT_OUT = ROOT / "assets" / "gaze.webp"
 
 CHROME_CANDIDATES = (
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
@@ -113,10 +113,19 @@ def load_font(size: int):
     return ImageFont.load_default()
 
 
+def save_image(im, out):
+    """按后缀存图：.webp 用有损压缩（够清楚、体积小得多），别的格式照旧。"""
+    out = pathlib.Path(out)
+    if out.suffix.lower() == ".webp":
+        im.save(out, "WEBP", quality=86, method=6)
+    else:
+        im.save(out)
+
+
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="重拍视线跟随对照图 assets/gaze.png")
+    parser = argparse.ArgumentParser(description="重拍视线跟随对照图 assets/gaze.webp")
     parser.add_argument("--out", type=pathlib.Path, default=DEFAULT_OUT,
-                        help="输出路径（默认 assets/gaze.png）")
+                        help="输出路径（默认 assets/gaze.webp）")
     args = parser.parse_args(argv)
 
     try:
@@ -162,7 +171,7 @@ def main(argv: list[str] | None = None) -> int:
                       font=font, fill=(214, 224, 245))
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    sheet.save(args.out)
+    save_image(sheet, args.out)
     print(f"拍好了：{args.out}（{width}×{height}，{len(POSITIONS)} 个机位）")
     return 0
 

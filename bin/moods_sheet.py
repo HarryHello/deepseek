@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""重拍「六种表情」对照图 assets/moods.png。
+"""重拍「六种表情」对照图 assets/moods.webp。
 
 读 index.html 里真实的 mood 名字，逐种截图、按角色包围盒裁剪，
 再用 Pillow 排成一行、标上中文名。加新表情时脚本会自己发现（名字对不上就报错）。
 
 用法（在仓库根目录）:
-    python3 bin/moods_sheet.py                    # 重拍 assets/moods.png
+    python3 bin/moods_sheet.py                    # 重拍 assets/moods.webp
     python3 bin/moods_sheet.py --out /tmp/表情.png  # 换个输出位置
 
 依赖：无头 Chrome / Chromium + Pillow。
@@ -24,7 +24,7 @@ import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 HTML = ROOT / "index.html"
-DEFAULT_OUT = ROOT / "assets" / "moods.png"
+DEFAULT_OUT = ROOT / "assets" / "moods.webp"
 
 CHROME_CANDIDATES = (
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
@@ -107,10 +107,19 @@ def load_font(size: int):
     return ImageFont.load_default()
 
 
+def save_image(im, out):
+    """按后缀存图：.webp 用有损压缩（够清楚、体积小得多），别的格式照旧。"""
+    out = pathlib.Path(out)
+    if out.suffix.lower() == ".webp":
+        im.save(out, "WEBP", quality=86, method=6)
+    else:
+        im.save(out)
+
+
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="重拍主页六种表情对照图 assets/moods.png")
+    parser = argparse.ArgumentParser(description="重拍主页六种表情对照图 assets/moods.webp")
     parser.add_argument("--out", type=pathlib.Path, default=DEFAULT_OUT,
-                        help="输出路径（默认 assets/moods.png）")
+                        help="输出路径（默认 assets/moods.webp）")
     args = parser.parse_args(argv)
 
     try:
@@ -155,7 +164,7 @@ def main(argv: list[str] | None = None) -> int:
                       font=font, fill=(214, 224, 245))
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    sheet.save(args.out)
+    save_image(sheet, args.out)
     print(f"拍好了：{args.out}（{width}×{height}，{len(MOODS)} 种表情）")
     return 0
 

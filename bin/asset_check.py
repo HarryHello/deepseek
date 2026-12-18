@@ -36,11 +36,11 @@ STAMP = "assets/generated.json"
 
 # 会被 `make assets` 重拍的那几张
 IMAGES = (
-    "assets/outfits.png",
-    "assets/moods.png",
-    "assets/gaze.png",
-    "assets/preview.png",
-    "assets/responsive.png",
+    "assets/outfits.webp",
+    "assets/moods.webp",
+    "assets/gaze.webp",
+    "assets/preview.webp",
+    "assets/responsive.webp",
 )
 
 

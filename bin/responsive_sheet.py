@@ -6,7 +6,7 @@
 两张 iframe 截在同一张画布上，旁边标好尺寸。
 
 用法（在仓库根目录）:
-    python3 bin/responsive_sheet.py                     # 重拍 assets/responsive.png
+    python3 bin/responsive_sheet.py                     # 重拍 assets/responsive.webp
     python3 bin/responsive_sheet.py --out /tmp/对照.png   # 换个输出位置
 
 依赖：无头 Chrome / Chromium。
@@ -23,7 +23,7 @@ import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 HTML = ROOT / "index.html"
-DEFAULT_OUT = ROOT / "assets" / "responsive.png"
+DEFAULT_OUT = ROOT / "assets" / "responsive.webp"
 
 CHROME_CANDIDATES = (
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
@@ -75,10 +75,19 @@ iframe {{ border: 0; display: block; background: #000; }}
 </style></head><body><div class="wrap">{''.join(cells)}</div></body></html>"""
 
 
+def save_image(png: pathlib.Path, out: pathlib.Path) -> None:
+    """Chrome 只会截 PNG；要 WebP 就转一下。"""
+    if out.suffix.lower() == ".webp":
+        from PIL import Image
+        Image.open(png).convert("RGB").save(out, "WEBP", quality=86, method=6)
+    else:
+        shutil.copyfile(png, out)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="重拍手机竖屏 / 横屏的排版对照图")
     parser.add_argument("--out", type=pathlib.Path, default=DEFAULT_OUT,
-                        help="输出路径（默认 assets/responsive.png）")
+                        help="输出路径（默认 assets/responsive.webp）")
     args = parser.parse_args(argv)
 
     chrome = find_chrome()
@@ -94,14 +103,16 @@ def main(argv: list[str] | None = None) -> int:
         page = folder / "wrapper.html"
         page.write_text(wrapper_html(), encoding="utf-8")
         args.out.parent.mkdir(parents=True, exist_ok=True)
+        shot_png = folder / "shot.png"
         got = subprocess.run(
             [chrome, "--headless=new", "--disable-gpu", "--hide-scrollbars",
              "--allow-file-access-from-files", f"--window-size={canvas_w},{canvas_h}",
-             "--virtual-time-budget=6000", f"--screenshot={args.out}", page.as_uri()],
+             "--virtual-time-budget=6000", f"--screenshot={shot_png}", page.as_uri()],
             capture_output=True, text=True, timeout=180,
         )
-        if not args.out.exists():
+        if not shot_png.exists():
             raise SystemExit(f"截图失败：{got.stderr[-500:]}")
+        save_image(shot_png, args.out)
 
     print(f"拍好了：{args.out}（{canvas_w}×{canvas_h}，{len(PANES)} 个视口）")
     return 0

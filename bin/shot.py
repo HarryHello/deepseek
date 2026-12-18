@@ -5,7 +5,7 @@
 读 index.html 找衣服和表情的真实名字，用无头 Chrome 截一张，存到指定位置。
 
 用法（在仓库根目录）:
-    python3 bin/shot.py                        # 拍 assets/preview.png（900×1000 整页）
+    python3 bin/shot.py                        # 拍 assets/preview.webp（900×1000 整页）
     python3 bin/shot.py --out /tmp/预览.png     # 换个输出位置
     python3 bin/shot.py --outfit hood          # 先换成鲸鱼帽再拍
     python3 bin/shot.py --mood sleepy          # 先换成困脸再拍
@@ -26,7 +26,7 @@ import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 HTML = ROOT / "index.html"
-DEFAULT_OUT = ROOT / "assets" / "preview.png"
+DEFAULT_OUT = ROOT / "assets" / "preview.webp"
 
 CHROME_CANDIDATES = (
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
@@ -37,7 +37,7 @@ CHROME_CANDIDATES = (
     "chromium-browser",
 )
 
-WINDOW = "900,1000"   # 跟 assets/preview.png 一直以来的尺寸一致
+WINDOW = "900,1000"   # 跟 assets/preview.webp 一直以来的尺寸一致
 
 
 def find_chrome() -> str | None:
@@ -80,10 +80,19 @@ def shoot(chrome: str, page: pathlib.Path, out: pathlib.Path) -> None:
         raise SystemExit(f"截图失败：{got.stderr[-500:]}")
 
 
+def save_image(png: pathlib.Path, out: pathlib.Path) -> None:
+    """Chrome 只会截 PNG；要 WebP 就转一下。"""
+    if out.suffix.lower() == ".webp":
+        from PIL import Image
+        Image.open(png).convert("RGB").save(out, "WEBP", quality=86, method=6)
+    else:
+        shutil.copyfile(png, out)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="给主页拍快照（预览图 / 指定衣服或表情）")
     parser.add_argument("--out", type=pathlib.Path, default=DEFAULT_OUT,
-                        help="输出路径（默认 assets/preview.png）")
+                        help="输出路径（默认 assets/preview.webp）")
     parser.add_argument("--outfit", help="先换上的衣服（见 --list）")
     parser.add_argument("--mood", help="先换上的表情（见 --list）")
     parser.add_argument("--list", action="store_true", help="只列出可用的衣服和表情")
@@ -114,7 +123,10 @@ def main(argv: list[str] | None = None) -> int:
         js.append(f"var c = document.getElementById('chara'); c.className.baseVal = 'mood-{args.mood}';")
     page = page_with(src, "\n".join(js))
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    shoot(chrome, page, args.out)
+    # Chrome 的 --screenshot 只认 PNG：先拍成临时 PNG，要 WebP 再转
+    tmp = pathlib.Path(tempfile.mkdtemp(prefix="shot-")) / "shot.png"
+    shoot(chrome, page, tmp)
+    save_image(tmp, args.out)
     print(f"拍好了：{args.out}（{WINDOW.replace(',', '×')}）")
     return 0
 

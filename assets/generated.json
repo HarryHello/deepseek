@@ -2,10 +2,10 @@
   "page": "index.html",
   "sha256": "af8d92eef7c2d506ae7b6fb33683febd702c063ab4e2c010bf6a9416576699f6",
   "images": [
-    "assets/outfits.png",
-    "assets/moods.png",
-    "assets/gaze.png",
-    "assets/preview.png",
-    "assets/responsive.png"
+    "assets/outfits.webp",
+    "assets/moods.webp",
+    "assets/gaze.webp",
+    "assets/preview.webp",
+    "assets/responsive.webp"
   ]
 }

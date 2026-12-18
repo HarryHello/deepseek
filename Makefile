@@ -63,19 +63,19 @@ sync-holidays:   ## 改完 data/cn-holidays.txt 之后，刷掉 index.html 里�
 check-holidays:  ## 只检查内嵌副本同步没有（不同步就退出 1）
 	python3 bin/sync_holidays.py --check
 
-outfits:         ## 重画换装对照图 assets/outfits.png（需要无头 Chrome + Pillow）
+outfits:         ## 重画换装对照图 assets/outfits.webp（需要无头 Chrome + Pillow）
 	python3 bin/outfits_sheet.py
 
-preview:         ## 重拍主页预览图 assets/preview.png（需要无头 Chrome）
+preview:         ## 重拍主页预览图 assets/preview.webp（需要无头 Chrome + Pillow 转 WebP）
 	python3 bin/shot.py
 
-responsive:      ## 重拍手机竖屏 / 横屏对照图 assets/responsive.png（需要无头 Chrome）
+responsive:      ## 重拍手机竖屏 / 横屏对照图 assets/responsive.webp（需要无头 Chrome + Pillow 转 WebP）
 	python3 bin/responsive_sheet.py
 
-moods:           ## 重拍六种表情对照图 assets/moods.png（需要无头 Chrome + Pillow）
+moods:           ## 重拍六种表情对照图 assets/moods.webp（需要无头 Chrome + Pillow）
 	python3 bin/moods_sheet.py
 
-gaze:            ## 重拍视线跟随对照图 assets/gaze.png（需要无头 Chrome + Pillow）
+gaze:            ## 重拍视线跟随对照图 assets/gaze.webp（需要无头 Chrome + Pillow）
 	python3 bin/gaze_sheet.py
 
 assets:          ## 一键重拍所有对照图（换装、表情、视线、预览、排版；需要无头 Chrome）
