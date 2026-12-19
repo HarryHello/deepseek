@@ -34,6 +34,7 @@
 | `bin/moods_sheet.py` | 重拍六种表情对照图：`make moods` |
 | `bin/gaze_sheet.py` | 重拍视线跟随对照图：`make gaze` |
 | `data/facts.json` | 事实台账数据（来源、核对日期、复核周期） |
+| `data/lunar-2026.tsv`、`data/lunar-2027.tsv` | 这两年的农历 + 节气（每天一格，`calendar/gen_lunar.py` 生成） |
 | `bin/whale_cli.py` | 只会说「嗯」「哼」「才不是」的命令行小助手 |
 | `bin/peak.py` | 峰谷价时段计算器（问人家什么时候便宜，靠它） |
 | `bin/today.py` | 今天的速览：什么日子、现在贵不贵、还剩多少峰时、哪两小时划算 |
@@ -53,7 +54,7 @@
 | `tests/test_readme_claims.py` | README 里每个数字的验证 + 命令能不能照着敲（13 项） |
 | `tests/test_ci_config.py` | CI 与 Makefile 的一致性，含「CI 要装 typst」（15 项） |
 | `tests/test_asset_check.py` | 对照图过期检查：哈希记录、内容变了才算过期、缺图不算、没记录时退回 mtime；对照图是 WebP（17 项） |
-| `tests/test_today.py` | 今天速览：什么日子、还剩多少峰时、划算窗口、台账行、状态栏一行版、年份没覆盖时提醒（21 项） |
+| `tests/test_today.py` | 今天速览：什么日子、还剩多少峰时、划算窗口、台账行、状态栏一行版、年份没覆盖时提醒、农历/节气（28 项） |
 | `tests/test_facts.py` | 事实台账（22 项） |
 | `tests/test_code_hygiene.py` | 代码卫生 + `make help` 完整性 + 主页自包含 + 关掉脚本时的提示 + 单文件 CSS 卫生（20 项） |
 | `tests/test_mutate.py` | 变异测试脚本自己的测试：锚点、还原、判定、命令行、不许依赖外部工具链、mtime 也要还原、不许留坏 pyc、跑完要查残留改动（21 项） |
@@ -332,13 +333,13 @@ make assets      # 一键重拍上面所有对照图（换装/表情/视线/预�
 make lint        # gofmt / go vet / rustfmt
 make mutate      # 改坏几处源码，看测试抓不抓得住
 make peak        # 顺便看一眼现在贵不贵
-make today       # 一屏看完今天：什么日子、还剩多少峰时、哪两小时划算
+make today       # 一屏看完今天：什么日子、农历/节气、还剩多少峰时、哪两小时划算
 make calendar    # 编译 2027 月历 PDF（需要 typst，约 10 秒）
 make facts       # 看外部事实台账：谁该复核了
 make help        # 就这几个命令
 ```
 
-目前 328 项，按文件分：
+目前 335 项，按文件分：
 
 | 测试文件 | 项数 | 管什么 |
 | --- | --- | --- |
@@ -352,7 +353,7 @@ make help        # 就这几个命令
 | `test_facts.py` | 22 | 事实台账：格式、过期状态机、**以及台账与代码是否一致** |
 | `test_ci_config.py` | 15 | CI 里 `make` 的目标在 Makefile 里真实存在；CI 得装 typst（月历编译测试要用） |
 | `test_asset_check.py` | 17 |
-| `test_today.py` | 21 | 今天速览：工作日/节假日/调休/周末四种日子、五个时间点的剩余峰时、卡片内容、台账行 | 对照图过期检查：主页更新才报、缺图不报、同一秒不报、提示里点得出文件名 |
+| `test_today.py` | 28 | 今天速览：工作日/节假日/调休/周末四种日子、五个时间点的剩余峰时、卡片内容、台账行、农历/节气 | 对照图过期检查：主页更新才报、缺图不报、同一秒不报、提示里点得出文件名 |
 | `test_code_hygiene.py` | 20 | 代码卫生：未使用的 import、编译、测试覆盖、README 链接、写死的过期日期；`make help` 与 `.PHONY` 对得上；主页必须真是单文件（没有外链、只有一个 script / style） |
 | `test_readme_claims.py` | 13 | README 里的数字必须是真的：测试项数、表情数、衣服数、对拍点数、尺寸数；另外每条 `python3 bin/...` 的 `--flag` 都得真实存在 |
 | `test_mutate.py` | 21 |
@@ -734,6 +735,7 @@ python3 bin/peak.py --model flash   # 元 / 百万 tokens，连「现在」那�
 - [x] ~~让终端鲸鱼能说主人想让它说的话~~ 加了 `--say`：不给还是随机换台词，给了就一直说这一句；中文按两格算宽度、超宽自动折行，多行保持同样缩进（8 项测试，连「说 40 帧就被换掉」这种改坏也会红）
 - [x] ~~「减少动态效果」得管住整页，不只是眼珠~~ 以前只有视线听它的，光束气泡尾鳍照旧在动；现在 CSS 也停掉环境动画，但自己点按钮的反馈留着（3 项测试，连「一刀切停掉反馈」这种改坏也会红）
 - [x] ~~README 里的命令也得照着敲一遍~~ 3 项测试：每条的 `--flag` 跟工具的 `--help` 对、脚本文件真的在、`--month 2027-02` 真跑一遍；改参数名、写错脚本名都会被抓住（make 目标那条 `test_ci_config` 早就在管）
+- [x] ~~`make today` 只报公历，不认农历/节气~~ 加了农历那行（如「农历冬月十一 · 下一个节气：冬至（3 天后）」，当天是节气就说「今日冬至」）；`data/lunar-2026.tsv`、`lunar-2027.tsv` 两份表，从 `calendar/` 挪到 `data/` 共用（2027 年的月历和 today 读同一份）；`test_today` 加 7 项
 - [x] ~~文档对照图还是 PNG~~ 五张对照图换成 WebP（q86）：**1.3MB → 220KB**；`asset_check` 的清单、`generated.json`、五个重拍脚本（`shot.py`、`outfits_sheet.py`、`moods_sheet.py`、`gaze_sheet.py`、`responsive_sheet.py`）默认都改存 `.webp`（Chrome 只会截 PNG，多一步 Pillow 转换；`--out x.png` 仍可用），加 1 项测试看住清单里全是 WebP
 - [x] ~~让 CI 也真编译一次月历~~ workflow 加了一步装 typst（官方 release，musl 静态包），自检里打印版本；`test_calendar` 的「19 页」那项在 CI 上不再跳过；加 1 项测试看住 workflow 里真的写了 typst
 - [x] ~~月历有源码没测试~~ 新增 `tests/test_calendar.py` 11 项：农历表 365 天完整性与春节/端午/中秋对账、gen_data 输出、素材存在、typst 真编译数出 19 页

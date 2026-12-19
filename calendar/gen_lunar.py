@@ -49,7 +49,7 @@ def main() -> None:
         rows.append(f"{d.month:02d}-{d.day:02d}\t{lunar_label(lunar)}\t{lunar.getJieQi()}")
         d += datetime.timedelta(days=1)
 
-    out = Path(__file__).resolve().parent / f"lunar-{year}.tsv"
+    out = Path(__file__).resolve().parents[1] / "data" / f"lunar-{year}.tsv"
     out.write_text("\n".join(rows) + "\n", encoding="utf-8")
     terms = sum(1 for row in rows if row.split("\t")[2])
     print(f"{out.name}: {len(rows)} 天，农历 + {terms} 个节气")

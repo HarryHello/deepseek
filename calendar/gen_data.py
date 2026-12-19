@@ -41,7 +41,7 @@ def read_lunar() -> tuple[dict[str, str], dict[str, str]]:
 
     每行三列：MM-DD <TAB> 农历 <TAB> 节气（没有就空着）。
     """
-    path = Path(__file__).resolve().parent / "lunar-2027.tsv"
+    path = Path(__file__).resolve().parents[1] / "data" / "lunar-2027.tsv"
     lunar: dict[str, str] = {}
     terms: dict[str, str] = {}
     for raw in path.read_text(encoding="utf-8").splitlines():

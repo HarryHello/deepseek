@@ -32,7 +32,7 @@ DATA = ROOT / "data" / "cn-holidays.txt"
 
 def read_lunar() -> dict[str, str]:
     table: dict[str, str] = {}
-    for raw in (CAL / "lunar-2027.tsv").read_text(encoding="utf-8").splitlines():
+    for raw in (ROOT / "data" / "lunar-2027.tsv").read_text(encoding="utf-8").splitlines():
         if raw.strip():
             parts = raw.split("\t")
             table[parts[0]] = parts[1]
@@ -41,7 +41,7 @@ def read_lunar() -> dict[str, str]:
 
 def read_terms() -> dict[str, str]:
     table: dict[str, str] = {}
-    for raw in (CAL / "lunar-2027.tsv").read_text(encoding="utf-8").splitlines():
+    for raw in (ROOT / "data" / "lunar-2027.tsv").read_text(encoding="utf-8").splitlines():
         if raw.strip():
             parts = raw.split("\t")
             if len(parts) > 2 and parts[2]:

@@ -32,6 +32,47 @@ def run_cli(*args: str) -> subprocess.CompletedProcess:
                           capture_output=True, text=True, timeout=60)
 
 
+class TestLunar(unittest.TestCase):
+    """农历 / 节气那行：表在 data/lunar-YYYY.tsv。"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.cal = peak.load_calendar()
+
+    def test_tables_cover_2026_and_2027(self):
+        for year in (2026, 2027):
+            table = today._lunar_table(year)
+            self.assertEqual(len(table), 365, year)
+
+    def test_today_shows_lunar_month_and_day(self):
+        got = today.lunar_line(date(2026, 12, 19))
+        self.assertIn("农历冬月十一", got)
+        self.assertIn("冬至", got)
+        self.assertIn("3 天后", got)
+
+    def test_term_day_says_today(self):
+        got = today.lunar_line(date(2026, 12, 22))
+        self.assertIn("今日冬至", got)
+
+    def test_month_start_uses_month_name_only(self):
+        got = today.lunar_line(date(2027, 2, 6))   # 正月初一
+        self.assertIn("农历正月", got)
+        self.assertNotIn("正月正", got)
+
+    def test_january_needs_last_years_table(self):
+        # 2027-01-01 还在冬月里：月份那行在 2026 年的表里
+        got = today.lunar_line(date(2027, 1, 1))
+        self.assertIn("农历冬月廿四", got)
+
+    def test_year_without_table_is_none(self):
+        self.assertIsNone(today.lunar_line(date(2031, 1, 1)))
+
+    def test_render_includes_the_lunar_line(self):
+        got = today.render(peak.parse_when("2026-12-19 10:00", CN), self.cal)
+        self.assertIn("农历冬月十一", got)
+        self.assertIn("冬至", got)
+
+
 class TestDayKind(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import argparse
 import sys
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 from pathlib import Path
 
@@ -24,6 +24,66 @@ import peak  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 WEEKDAYS = "一二三四五六日"
+
+
+def _lunar_table(year: int) -> dict[str, tuple[str, str]]:
+    """读一年的农历表（date → (农历, 节气)）；表不在就返回空。
+
+    表在 data/lunar-YYYY.tsv（calendar/gen_lunar.py 生成，2026 / 2027 两年）。
+    """
+    path = ROOT / "data" / f"lunar-{year}.tsv"
+    if not path.is_file():
+        return {}
+    table: dict[str, tuple[str, str]] = {}
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        if raw.strip():
+            parts = raw.split("\t")
+            table[parts[0]] = (parts[1], parts[2] if len(parts) > 2 else "")
+    return table
+
+
+def _lunar_month(day) -> str | None:
+    """最近的「某月」那一行——表里只有初一写月份，别的日子要倒回去找。"""
+    best = None
+    for year in (day.year - 1, day.year):
+        rows = _lunar_table(year)
+        for raw in sorted(rows):
+            that = date(year, int(raw[:2]), int(raw[3:]))
+            if that > day:
+                break
+            label = rows[raw][0]
+            if label.endswith("月"):
+                best = label
+    return best
+
+
+def lunar_line(day) -> str | None:
+    """今天的农历 + 下一个节气（往后最多看 31 天）。没有这一年的表就 None。"""
+    table = _lunar_table(day.year)
+    key = f"{day.month:02d}-{day.day:02d}"
+    if key not in table:
+        return None
+    label, term = table[key]
+    if not label.endswith("月"):
+        month = _lunar_month(day)
+        if month:
+            label = month + label
+    if term:
+        return f"农历{label} · 今日{term}"
+    # 往后的第一个节气：年末那几个要跨到下一年去找
+    for year in (day.year, day.year + 1):
+        rows = _lunar_table(year)
+        for raw in sorted(rows):
+            that = date(year, int(raw[:2]), int(raw[3:]))
+            if that <= day:
+                continue
+            t = rows[raw][1]
+            if t:
+                delta = (that - day).days
+                if delta <= 31:
+                    return f"农历{label} · 下一个节气：{t}（{delta} 天后）"
+                return f"农历{label}"
+    return f"农历{label}"
 
 
 def day_kind(cal: peak.Calendar, day) -> str:
@@ -93,6 +153,7 @@ def render(when: datetime, cal: peak.Calendar) -> str:
         f"🐋 今天：{day.year} 年 {day.month} 月 {day.day} 日"
         f"（周{WEEKDAYS[day.weekday()]}）",
         f"   {day_kind(cal, day)}",
+        *([f"   {lunar}"] if (lunar := lunar_line(day)) else []),
         "",
         f"   现在　{'峰时（全价）' if is_peak else '谷时（半价）'}"
         f" · 距转{'谷' if is_peak else '峰'}还有 {gap}",

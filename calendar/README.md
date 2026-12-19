@@ -21,9 +21,9 @@ make calendar
 | 文件 | 说明 |
 | --- | --- |
 | `calendar.typ` | 排版主文件（A4 横向、左右交替、日期卡、节日图标、广告页） |
-| `gen_data.py` | 把 2027 年的日期、节假日、农历、节气读出来，生成 `data.typ` |
-| `lunar-2027.tsv` | 2027 年每天的农历 + 节气（三列；`gen_lunar.py` 生成后固化，不用再装库） |
-| `gen_lunar.py` | 生成上面那份表（需要 `lunar_python`；平时不用跑） |
+| `gen_data.py` | 把 2027 年的日期、节假日、农历、节气（`../data/cn-holidays.txt`、`../data/lunar-2027.tsv`）读出来，生成 `data.typ` |
+| `../data/lunar-2027.tsv` | 2027 年每天的农历 + 节气（三列；`gen_lunar.py` 生成后固化，不用再装库） |
+| `gen_lunar.py` | 生成 `../data/lunar-YYYY.tsv`（需要 `lunar_python`；平时不用跑） |
 | `make_icon.py` | 手写的兜底节日图标（模型那边排不上队时用） |
 | `images/` | 12 个月的插画（900px 宽） |
 | `ads/` | 5 张假广告 + 封面封底的底图（1400px 宽） |
